@@ -60,8 +60,7 @@
   })
 
   // ── 2. 滚动揭示 ─────────────────────────────────────────────────────────
-  // 只负责「加 in」；隐藏本身由 CSS 的 .js .reveal 承担。所以即使这里全挂掉，
-  // 页面也不会白屏 —— 最坏情况是没有淡入动画。
+  // 观察器建立成功后才启用 .js 隐藏状态；脚本未加载时内容保持可见。
   var reveals = document.querySelectorAll('.reveal')
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (entries) {
@@ -75,6 +74,7 @@
         io.unobserve(entry.target)
       })
     }, { rootMargin: '0px 0px -40px 0px', threshold: 0.01 })
+    document.documentElement.classList.add('js')
     reveals.forEach(function (el) { io.observe(el) })
     // 兜底：极少数情况（打印、预览工具、快速跳转）观察器可能不回报，
     // 2.5 秒后把仍在视口内的元素直接显示出来，避免出现「看不见的内容」。
@@ -96,6 +96,7 @@
       var on = t === tab
       t.classList.toggle('on', on)
       t.setAttribute('aria-selected', on ? 'true' : 'false')
+      t.tabIndex = on ? 0 : -1
       var panel = document.getElementById(t.getAttribute('aria-controls'))
       if (panel) {
         panel.classList.toggle('on', on)
@@ -104,13 +105,14 @@
       }
     })
   }
+  if (tabs.length) selectTab(tabs.find(function (tab) { return tab.getAttribute('aria-selected') === 'true' }) || tabs[0])
   tabs.forEach(function (tab, i) {
     tab.addEventListener('click', function () { selectTab(tab) })
     tab.addEventListener('keydown', function (ev) {
       var delta = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0
-      if (!delta) return
+      if (!delta && ev.key !== 'Home' && ev.key !== 'End') return
       ev.preventDefault()
-      var next = tabs[(i + delta + tabs.length) % tabs.length]
+      var next = tabs[ev.key === 'Home' ? 0 : ev.key === 'End' ? tabs.length - 1 : (i + delta + tabs.length) % tabs.length]
       next.focus()
       selectTab(next)
     })

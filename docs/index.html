@@ -6,7 +6,7 @@
 <title>dsh-wordloop — 划一下，就记住 | Chrome 划词翻译 + 抽卡背单词</title>
 <meta name="description" content="在任意网页划词即发音、翻译、一键收卡；回到 DeepSeek Harness 用 SM-2 抽卡把词记住。内置 5710 条 CET4/CET6 词表，离线可用，数据全部存在你自己机器上。" />
 <meta name="keywords" content="划词翻译,背单词,间隔重复,Anki 替代,Chrome 扩展,DeepSeek Harness,DSH 插件,英语学习,CET4,CET6,SM-2" />
-<meta name="theme-color" content="#0a0b10" />
+<meta name="theme-color" content="#f5f4ed" />
 <link rel="canonical" href="https://dsh-wordloop.pages.dev/" />
 
 <!-- 社交预览 -->
@@ -29,9 +29,7 @@
 
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="stylesheet" href="style.css" />
-<!-- 滚动揭示动画是渐进增强：先给 <html> 打上 js 标记，CSS 里只有 .js 才隐藏元素。
-     这样脚本被拦、执行失败或用户禁用 JS 时，页面**完整可见**而不是白屏。 -->
-<script>document.documentElement.classList.add('js')</script>
+<!-- main.js 建立滚动观察器后才启用揭示动画；脚本被拦或禁用时内容默认可见。 -->
 
 <script type="application/ld+json">
 {
@@ -47,6 +45,7 @@
 </script>
 </head>
 <body>
+<a class="skip-link" href="#top">跳到主要内容</a>
 
 <!-- ── 导航 ───────────────────────────────────────────────────────────── -->
 <header class="nav" id="nav">
@@ -79,14 +78,16 @@
   <div class="wrap">
     <div class="hero-copy">
       <p class="eyebrow"><span class="dot"></span> Chrome 扩展 + DeepSeek Harness 插件</p>
-      <h1>划一下，<br />就记住。</h1>
+      <h1>划一下，<br /><span>就记住。</span><svg class="title-loop" viewBox="0 0 160 44" fill="none" aria-hidden="true"><path d="M8 28C38 9 127 3 148 16C168 30 49 46 22 30C2 18 79 8 136 12" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg></h1>
+      <div class="hero-details">
+      <p class="hero-kicker">让每一次阅读，都成为积累。</p>
       <p class="lede">
         在任意网页划词，立刻得到音标、美/英发音、中文释义与例句，顺手一键收进卡库；
         回到 DSH 用抽卡把词真正背下来。卡片、进度、统计都存在<strong>你自己机器上</strong>。
       </p>
       <div class="hero-cta">
-        <a class="btn btn-primary" href="#install">安装插件</a>
-        <a class="btn btn-ghost" href="#how">看它怎么工作</a>
+        <a class="btn btn-primary" href="#install">开始积累单词 <span aria-hidden="true">↗</span></a>
+        <a class="btn btn-ghost" href="#demo">看 38 秒演示 <span aria-hidden="true">→</span></a>
       </div>
       <div class="cmd" role="group" aria-label="安装命令">
         <code id="install-cmd">dsh plugin --profile desktop <wbr />add dsh-wordloop</code>
@@ -98,9 +99,11 @@
         <li>零第三方依赖</li>
         <li>不经过任何外部服务器</li>
       </ul>
+      </div>
     </div>
 
     <figure class="hero-shot">
+      <div class="shot-heading"><span><i aria-hidden="true"></i> 在阅读发生的地方，开始学习</span><span class="mono">SELECT → COLLECT → REMEMBER</span></div>
       <div class="browser">
         <div class="browser-bar">
           <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -120,6 +123,7 @@
 <!-- ── 宣传片 ─────────────────────────────────────────────────────────── -->
 <section class="section promo-section" id="demo">
   <div class="wrap">
+    <p class="section-label reveal">01 / IN ACTION <span>亲眼看看</span></p>
     <h2 class="h2 reveal">38 秒看懂它</h2>
     <p class="sub reveal">从划词、收卡到抽卡复习与统计，画面全部来自真实界面 —— 没有效果图。</p>
     <figure class="promo reveal">
@@ -138,21 +142,22 @@
 <!-- ── 三步 ───────────────────────────────────────────────────────────── -->
 <section class="section" id="how">
   <div class="wrap">
-    <h2 class="h2 reveal">三步，闭上环</h2>
+    <p class="section-label reveal">02 / THE WORD LOOP <span>学习闭环</span></p>
+    <h2 class="h2 reveal">三步，让生词留下来。</h2>
     <p class="sub reveal">从「遇到一个词」到「记住它」，中间不需要切窗口、也不需要手工制卡。</p>
     <ol class="steps">
       <li class="reveal">
-        <span class="step-n">1</span>
+        <span class="step-n">01 <span>SELECT ↗</span></span>
         <h3>划一下</h3>
         <p>选中单词或整句，词卡就地弹出：音标、美/英发音、中文释义、英文释义、例句；整句还能出语境翻译。</p>
       </li>
       <li class="reveal">
-        <span class="step-n">2</span>
+        <span class="step-n">02 <span>COLLECT +</span></span>
         <h3>收进卡库</h3>
         <p>点「＋ 收卡」即可，重复收同一个词是更新而不是新增。输入框、可编辑区域与黑名单域名不会打扰你。</p>
       </li>
       <li class="reveal">
-        <span class="step-n">3</span>
+        <span class="step-n">03 <span>REMEMBER ↻</span></span>
         <h3>抽卡记住</h3>
         <p>回到 DSH 打开「英语学习 → 抽卡」，按间隔重复把词过一遍：四档评分、键盘操作、下次间隔预测。</p>
       </li>
@@ -164,6 +169,7 @@
 <section class="section" id="review">
   <div class="wrap feature">
     <div class="feature-copy reveal">
+      <p class="section-label">03 / MAKE IT STICK <span>记忆有方法</span></p>
       <h2 class="h2">把「看过」变成「记住」</h2>
       <p class="sub">
         调度是 SM-2 简化版：新卡先走「1 分钟 → 10 分钟」学习步，毕业后按 1 天、
@@ -184,10 +190,14 @@
 </section>
 
 <!-- ── 词汇库 / 统计（可切换） ─────────────────────────────────────────── -->
-<section class="section">
-  <div class="wrap">
+<section class="section library-section">
+  <div class="wrap library-layout">
+    <div class="library-copy">
+    <p class="section-label reveal">04 / YOUR COLLECTION <span>积累看得见</span></p>
     <h2 class="h2 reveal">词库和进度，一眼看得见</h2>
     <p class="sub reveal">收进来的词不会变成黑洞：可搜索、可改标签、可导出；学习曲线与薄弱词也一目了然。</p>
+    <div class="collection-note reveal"><span class="collection-number">5,710<span>条</span></span><p>内置 CET4 / CET6 词表<br />从第一个生词，到自己的词汇库。</p></div>
+    </div>
 
     <div class="tabs reveal">
       <div class="tablist" role="tablist" aria-label="面板功能切换">
@@ -211,6 +221,7 @@
 <!-- ── 数据与同步 ─────────────────────────────────────────────────────── -->
 <section class="section" id="data">
   <div class="wrap">
+    <p class="section-label reveal">05 / LOCAL FIRST <span>安心积累</span></p>
     <h2 class="h2 reveal">两边同步，本机中转</h2>
     <p class="sub reveal">浏览器扩展与 DSH 各自保留一份数据，通过本机回环同步 —— 不经过任何第三方服务器。</p>
 
@@ -240,7 +251,8 @@
 <!-- ── 安装 ───────────────────────────────────────────────────────────── -->
 <section class="section" id="install">
   <div class="wrap">
-    <h2 class="h2 reveal">两步装上</h2>
+    <p class="section-label reveal">06 / GET STARTED <span>从这里开始</span></p>
+    <h2 class="h2 reveal">安装、配对，开始积累。</h2>
     <p class="sub reveal">插件本体装在 DeepSeek Harness 里；划词扩展装在浏览器里。两边各自可用，配对后开始同步。</p>
 
     <div class="install-grid">
@@ -285,6 +297,7 @@
 <!-- ── FAQ ────────────────────────────────────────────────────────────── -->
 <section class="section" id="faq">
   <div class="wrap">
+    <p class="section-label reveal">07 / GOOD TO KNOW <span>你可能想知道</span></p>
     <h2 class="h2 reveal">常见问题</h2>
     <div class="faq reveal">
       <details>
@@ -318,6 +331,7 @@
 <!-- ── 结尾 CTA ───────────────────────────────────────────────────────── -->
 <section class="section cta-band">
   <div class="wrap cta-inner reveal">
+    <p class="section-label">A SMALL HABIT. A BIG VOCABULARY.</p>
     <h2>今天划的第一个词，明天还记得。</h2>
     <div class="hero-cta center">
       <a class="btn btn-primary" href="#install">安装 dsh-wordloop</a>

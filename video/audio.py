@@ -225,7 +225,8 @@ def build_music(total, bpm, rng):
             bass *= env_ad(len(bass), 0.09, dur * 0.9, 1.6)
             place(track, bass, at, 0.34)
 
-            # 轻打击：kick 在第 1、3 拍，hat 在反拍
+            # 轻打击：kick 在第 1、3 拍，hat 在反拍。
+            # 增益刻意压得很低：新版落地页是"阅读期刊"的调性，原来的科技感太重。
             for b in range(4):
                 bt = at + b * beat
                 if bt > total:
@@ -234,9 +235,18 @@ def build_music(total, bpm, rng):
                     kd = 0.22
                     f = np.linspace(96, 44, int(kd * SR))
                     kick = np.sin(2 * np.pi * np.cumsum(f) / SR) * env_ad(int(kd * SR), 0.002, kd, 4.2)
-                    place(track, kick, bt, 0.42)
+                    place(track, kick, bt, 0.20)
                 hat = highpass(noise(0.035, rng), 7000) * env_ad(int(0.035 * SR), 0.001, 0.035, 10)
-                place(track, hat, bt + beat * 0.5, 0.10)
+                place(track, hat, bt + beat * 0.5, 0.055)
+
+            # 钟琴层：每个和弦换的时候稀疏地敲两下（五度 + 九度，高两个八度）。
+            # 比打击乐更"温暖"，也更贴合纸面阅读的气质。
+            for i, semi in enumerate((intervals[2] if len(intervals) > 2 else intervals[0],
+                                      intervals[-1])):
+                f = root * (2 ** (semi / 12.0)) * 4
+                d = 1.5
+                bell = (sine(f, d) * 0.7 + sine(f * 2.76, d) * 0.18) * env_ad(int(d * SR), 0.004, d, 3.2)
+                place(track, bell, at + i * beat * 1.5, 0.075)
         at += bar
         idx += 1
 

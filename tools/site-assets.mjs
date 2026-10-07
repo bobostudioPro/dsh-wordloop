@@ -370,37 +370,47 @@ try {
 
   // ── 6. 社交分享卡（og:image）────────────────────────────────────────────
   // 必须是**绝对 URL 的 PNG/JPG**：抓取器不解析相对路径，且部分平台不认 WebP。
-  // 这里现画一张 1200×630 的品牌卡（深色底 + 标题 + 真实卡片截图内嵌）。
+  // 这里现画一张 1200×630 的品牌卡，用的是与落地页/宣传片同一套设计语言：
+  // 温暖纸感底 + 森林墨绿 + 宋体大标题 + 橄榄绿手绘圈 + 印刷式硬偏移投影。
   const ogHtml = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8" />
 <style>
   * { box-sizing: border-box; margin: 0; }
-  body { width: 1200px; height: 630px; overflow: hidden;
-         font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-         background: #0a0b10; color: #eef1f7; position: relative; }
-  .glow { position: absolute; inset: -40% -20% auto -20%; height: 700px;
-          background: radial-gradient(50% 50% at 25% 35%, rgba(109,132,240,.30), transparent 62%),
-                      radial-gradient(45% 45% at 80% 20%, rgba(157,123,240,.24), transparent 66%); }
-  .row { position: relative; display: flex; align-items: center; height: 100%; padding: 0 64px; gap: 50px; }
+  body { width: 1200px; height: 630px; overflow: hidden; position: relative;
+         font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+         background: #f5f4ed; color: #202d24; }
+  .glow { position: absolute; inset: -30% -10% auto -20%; height: 760px;
+          background: radial-gradient(ellipse at 18% 30%, #e6e9d6b0, transparent 62%); }
+  .row { position: relative; display: flex; align-items: center; height: 100%; padding: 0 68px; gap: 44px; }
   .copy { flex: 1; min-width: 0; }
-  .brand { display: flex; align-items: center; gap: 12px; font-size: 25px; font-weight: 700; margin-bottom: 24px; }
-  .mark { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center;
-          background: linear-gradient(140deg, #6d84f0, #9d7bf0); font-size: 22px; }
-  h1 { font-size: 66px; line-height: 1.06; letter-spacing: -.035em; font-weight: 800; }
-  p { margin-top: 20px; font-size: 24px; line-height: 1.5; color: #a8b0c0; max-width: 14em; }
-  .shot { flex: 0 0 500px; width: 500px; min-width: 0; border-radius: 14px; overflow: hidden;
-          border: 1px solid rgba(255,255,255,.16); box-shadow: 0 30px 70px rgba(0,0,0,.6); }
-  .shot img { display: block; width: 100%; height: auto; }
+  .brand { display: flex; align-items: center; gap: 12px; font: bold 25px Georgia, serif;
+           letter-spacing: -.6px; margin-bottom: 26px; }
+  .mark { width: 40px; height: 44px; display: grid; place-items: center; color: #2f6143;
+          background: #e5eadb; border-radius: 10px 10px 14px 4px; }
+  .mark svg { width: 24px; height: 24px; }
+  h1 { font: 500 62px/1.24 'STSong', 'Songti SC', 'Noto Serif CJK SC', 'SimSun', serif;
+       letter-spacing: -.055em; position: relative; display: inline-block; }
+  h1 em { font-style: normal; color: #2f6143; }
+  .loop { width: 300px; height: 34px; margin: 6px 0 0 6px; color: #94a84c; display: block; }
+  p { margin-top: 22px; font-size: 21px; line-height: 1.7; color: #5d685e; max-width: 22em; }
+  .shot { flex: 0 0 420px; width: 420px; min-width: 0; }
+  /* 透明词卡 + 硬偏移印刷投影（与页面 .popup-note img 同一手法） */
+  .shot img { display: block; width: 100%; height: auto;
+              filter: drop-shadow(11px 13px 0 #d5ddc8); transform: rotate(1.5deg); }
+  .foot { position: absolute; left: 68px; bottom: 40px; font: 15px 'Cascadia Code', Consolas, monospace;
+          color: #697365; letter-spacing: .06em; }
 </style></head>
 <body>
   <div class="glow"></div>
   <div class="row">
     <div class="copy">
-      <div class="brand"><span class="mark">书</span> dsh-wordloop</div>
-      <h1>划一下，<br />就记住。</h1>
-      <p>划词即发音翻译、一键收卡，回到 DSH 用抽卡把词背下来。</p>
+      <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M20 17v5H6.5a2.5 2.5 0 0 1 0-5"/></svg></span> dsh-wordloop</div>
+      <h1>划一下，<br /><em>就记住。</em></h1>
+      <svg class="loop" viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true"><path d="M8 30 C 58 6, 152 2, 248 13 C 270 16, 286 23, 292 32" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>
+      <p>划词即发音翻译、一键收卡；<br />回到 DSH 用抽卡把词背下来。</p>
     </div>
-    <div class="shot"><img src="file:///${join(SITE_DIR, 'hero-card.webp').replace(/\\/g, '/')}" alt="" /></div>
+    <div class="shot"><img src="file:///${join(ROOT, 'video', 'assets', 'card.png').replace(/\\/g, '/')}" alt="" /></div>
   </div>
+  <div class="foot">dsh-wordloop.pages.dev</div>
 </body></html>`
   const ogPath = join(SHOT_DIR, 'og-card.html')
   writeFileSync(ogPath, ogHtml, 'utf8')
