@@ -14,7 +14,13 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CLIENT = join(HERE, '..', 'client', 'client.js')
+const PLUGIN_DIR = join(HERE, '..')
 const source = readFileSync(CLIENT, 'utf8')
+// **客户端模块的 id 必须等于 npm 包名**：DSH 按包名请求 `/plugins/?<包名>/client.js`
+// 并期待它以同名 id 注册，不一致时模块会被**静默丢弃** —— 插件显示「已启用」、
+// 宿主侧一切正常，但侧栏入口与面板全都不出现（改名 dsh-wordloop 时真踩过）。
+// 这里直接以 package.json 的 name 为期望值，改名漏改时测试立刻失败。
+const PKG_NAME = JSON.parse(readFileSync(join(PLUGIN_DIR, 'package.json'), 'utf8')).name
 
 let passed = 0
 const failures = []
@@ -186,7 +192,7 @@ let registered = null
   )
 
   check('调用 window.__ModuleLoader__.load 注册', !!registered)
-  check('注册 id 为 english-learning', registered && registered.id === 'english-learning', String(registered && registered.id))
+  check('客户端 id 等于包名（改名漏改会静默失效）', registered && registered.id === PKG_NAME, String(registered && registered.id) + ' vs 包名 ' + PKG_NAME)
   check('提供 factory 函数', typeof (registered && registered.factory) === 'function')
 }
 
@@ -201,7 +207,7 @@ let moduleExports = null
     throw new Error('未知依赖：' + name)
   }
   moduleExports = registered.factory(requireStub)
-  check('返回 name', moduleExports.name === 'english-learning', String(moduleExports.name))
+  check('返回 name', moduleExports.name === PKG_NAME, String(moduleExports.name))
   check('inject 含 slots', Array.isArray(moduleExports.inject) && moduleExports.inject.includes('slots'), JSON.stringify(moduleExports.inject))
   // layout 用于面板切换（selectPanel）。必须显式声明：Cordis 的 ctx 是依赖代理，
   // 读未 inject 的服务属性会**抛异常**而不是返回 undefined —— 少声明就整页炸成空白。
@@ -271,12 +277,13 @@ section('槽位注册')
 
   check('侧栏图标 id 与主面板 key 一致（配对机制）', panelIcon && mainPanel && panelIcon.meta.id === mainPanel.meta.key,
     panelIcon && panelIcon.meta.id + ' vs ' + (mainPanel && mainPanel.meta.key))
-  check('侧栏图标 id = english-learning', panelIcon && panelIcon.meta.id === 'english-learning')
+  check('侧栏图标 id = 包名', panelIcon && panelIcon.meta.id === PKG_NAME, panelIcon && panelIcon.meta.id)
   check('侧栏图标 label 非空（宽栏导航行/工具提示用）', panelIcon && typeof panelIcon.meta.label === 'string' && panelIcon.meta.label.length > 0)
   check('侧栏图标 order = 30', panelIcon && panelIcon.meta.order === 30, String(panelIcon && panelIcon.meta.order))
+  check('主面板 key = 包名（与侧栏 id 配对）', mainPanel && mainPanel.meta.key === PKG_NAME, mainPanel && mainPanel.meta.key)
   check('三个入口的 render 都是函数', registrations.every((r) => typeof r.render === 'function'))
 
-  check('会话页签 id 与插件同名', tabView && tabView.meta.id === 'english-learning')
+  check('会话页签 id = 包名', tabView && tabView.meta.id === PKG_NAME, tabView && tabView.meta.id)
   check('会话页签 order = 30（避开 wechat-wb-ui 的 20）', tabView && tabView.meta.order === 30, String(tabView && tabView.meta.order))
 
   // 侧栏图标要能吃 { size, active } 这组 owner props

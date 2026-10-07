@@ -60,7 +60,7 @@ async function main() {
     {
       const res = await call(host.base + '/health')
       check('health 免鉴权可访问', res.status === 200, 'status=' + res.status)
-      check('health 返回插件身份', res.json && res.json.plugin === 'english-learning', JSON.stringify(res.json && res.json.plugin))
+      check('health 返回插件身份', res.json && res.json.plugin === 'dsh-wordloop', JSON.stringify(res.json && res.json.plugin))
       check('health 声明需要鉴权', res.json && res.json.authRequired === true)
       check('health 探测到本机 Chrome', Array.isArray(res.json.chrome) && res.json.chrome.some((b) => b.id === 'chrome'), JSON.stringify((res.json.chrome || []).map((b) => b.id)))
       check('health 报告扩展构建状态', res.json.extension && typeof res.json.extension.built === 'boolean')

@@ -23,7 +23,10 @@ import { randomBytes, timingSafeEqual, createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 
-export const name = 'english-learning'
+// 宿主插件的名字（自由格式，与包名一致只为便于排查）。
+// ⚠ 注意区分：**客户端模块的 id 必须等于 npm 包名**（不是这个 name），
+// 见 client/client.js 顶部那段说明 —— 两者搞混会让侧栏入口静默消失。
+export const name = 'dsh-wordloop'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const PLUGIN_DIR = resolve(HERE, '..')
@@ -807,6 +810,9 @@ function probeBrowsers() {
 export function apply(ctx, config) {
   const cfg = config || {}
 
+  // 数据目录**故意保留** `english-learning`（而不是改成新包名）：
+  // 里面是用户已有的卡库、复习记录、配对令牌，改路径等于把用户数据「弄丢」；
+  // 扩展侧的令牌配置也指向同一位置。目录名只是路径，与插件名解耦。
   const dataRoot = (() => {
     if (cfg.dataRoot) return resolve(String(cfg.dataRoot))
     const fallbackWorkspace = process.env.DSH_WORKSPACE || 'F:\\deepseek-workspace'

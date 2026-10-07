@@ -10,7 +10,12 @@
 //   ⚙️ 设置    配对令牌、扩展安装引导、AI 补卡、扩展目录、维护
 
 window.__ModuleLoader__.load({
-  id: 'english-learning',
+  // ⚠ 这里的 id **必须等于 npm 包名**。DSH 按包名请求客户端模块
+  // （/plugins/?<包名>/client.js），并期待它以同名 id 注册；不一致时模块会被
+  // **静默丢弃** —— 表现是「插件已启用、宿主侧一切正常，但侧栏入口和面板全都不出现」。
+  // 改名 dsh-wordloop 时漏了这一处，真踩过。对照：whale-pet 的包名与客户端 id
+  // 都是 dsh-plugin-whale-pet；wechat-wb-ui 两者也都是 wechat-wb-ui。
+  id: 'dsh-wordloop',
   factory: (require) => {
     const React = require('react')
     const e = React.createElement
@@ -1578,7 +1583,7 @@ window.__ModuleLoader__.load({
                 className: 'el-btn',
                 title: '在侧栏以独立面板打开',
                 style: { display: 'inline-flex', alignItems: 'center', gap: '5px' },
-                onClick: () => ctx.layout.selectPanel('english-learning')
+                onClick: () => ctx.layout.selectPanel('dsh-wordloop')
               }, e(Icon, { name: 'external', size: 12 }), ' 独立面板')
             : null,
           (view === 'page' && ctx && ctx.layout)
@@ -1616,7 +1621,7 @@ window.__ModuleLoader__.load({
     }
 
     // ── 客户端模块契约 ───────────────────────────────────────────────────
-    const name = 'english-learning'
+    const name = 'dsh-wordloop'
     // layout 必须显式声明：Cordis 的 ctx 是依赖代理，**读取未 inject 的服务属性会抛异常**
     // （不是返回 undefined）。少声明它会让面板一挂载就炸成空白页 ——
     // 错误边界抓到的正是 `cannot get property "layout" without inject`。
@@ -1640,14 +1645,14 @@ window.__ModuleLoader__.load({
         })
       }
       register(
-        { name: 'sidebar.panellist', id: 'english-learning', order: 30, label: '英语学习' },
+        { name: 'sidebar.panellist', id: 'dsh-wordloop', order: 30, label: '英语学习' },
         (props) => e(PanelIcon, props)
       )
-      register({ name: 'main', key: 'english-learning' }, () => e(PanelBoundary, null, e(Panel, { view: 'page', ctx })))
+      register({ name: 'main', key: 'dsh-wordloop' }, () => e(PanelBoundary, null, e(Panel, { view: 'page', ctx })))
 
       ctx.slots.inject('conversation.view', () => {
         const off = ctx.slots.register(
-          { name: 'conversation.view', id: 'english-learning', order: 30, label: '英语学习' },
+          { name: 'conversation.view', id: 'dsh-wordloop', order: 30, label: '英语学习' },
           () => e(PanelBoundary, null, e(Panel, { view: 'tab', ctx }))
         )
         if (typeof off === 'function') return off
