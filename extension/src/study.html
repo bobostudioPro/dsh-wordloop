@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>今日抽卡 · 英语学习</title>
+  <link rel="stylesheet" href="./theme.css" />
+  <style>
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+
+    .top {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 20px;
+      background: var(--el-surface);
+      border-bottom: 1px solid var(--el-border);
+      position: sticky; top: 0; z-index: 10;
+    }
+    .top .progress { flex: 1; display: flex; align-items: center; gap: 10px; max-width: 420px; }
+
+    .main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 32px 20px 40px; }
+
+    .stage { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 16px; }
+
+    /* 卡片本体 */
+    .card {
+      background: var(--el-surface);
+      border: 1px solid var(--el-border);
+      border-radius: var(--el-radius-l);
+      padding: 40px 36px 32px;
+      min-height: 300px;
+      display: flex; flex-direction: column; gap: 16px; justify-content: center;
+      box-shadow: var(--el-shadow-l);
+      text-align: center;
+      animation: el-fade-up .2s ease-out both;
+    }
+    .word { font-size: 40px; font-weight: 720; letter-spacing: .01em; word-break: break-word; line-height: 1.2; }
+    .word.sentence { font-size: 22px; line-height: 1.65; text-align: left; }
+    .phon { color: var(--el-text-2); font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .hint { color: var(--el-text-3); font-size: 13px; }
+
+    .answer {
+      display: flex; flex-direction: column; gap: 12px; text-align: left;
+      border-top: 1px dashed var(--el-border-strong);
+      padding-top: 18px; margin-top: 4px;
+      animation: el-fade-up .18s ease-out both;
+    }
+    .def { font-size: 16.5px; line-height: 1.75; }
+    .def .p { color: var(--el-brand); font-weight: 600; margin-right: 6px; font-size: 13px; }
+    .ex {
+      font-size: 13.5px; color: var(--el-text-2); line-height: 1.7;
+      background: var(--el-surface-2); border-radius: var(--el-radius-s);
+      padding: 8px 12px;
+    }
+
+    /* 选择题 */
+    .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; text-align: left; }
+    .choices button { padding: 14px 15px; font-size: 14px; text-align: left; border-radius: var(--el-radius-m); }
+    .choices button.right { border-color: var(--el-ok); color: var(--el-ok); background: var(--el-ok-soft); font-weight: 600; }
+    .choices button.wrong { border-color: var(--el-err); color: var(--el-err); background: var(--el-err-soft); }
+
+    /* 评分按钮：颜色编码 + 间隔预览 */
+    .grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .grades button {
+      padding: 12px 8px; border-radius: var(--el-radius-m);
+      display: flex; flex-direction: column; gap: 3px; align-items: center;
+      box-shadow: var(--el-shadow-s);
+    }
+    .grades .k { font-size: 13px; font-weight: 600; }
+    .grades .v { font-size: 10.5px; color: var(--el-text-3); font-variant-numeric: tabular-nums; }
+    .grades button.g0 { border-color: color-mix(in srgb, var(--el-err) 40%, var(--el-border)); color: var(--el-err); }
+    .grades button.g0:hover:not(:disabled) { background: var(--el-err-soft); border-color: var(--el-err); color: var(--el-err); }
+    .grades button.g1 { border-color: color-mix(in srgb, var(--el-warn) 40%, var(--el-border)); color: var(--el-warn); }
+    .grades button.g1:hover:not(:disabled) { background: var(--el-warn-soft); border-color: var(--el-warn); color: var(--el-warn); }
+    .grades button.g2 { border-color: color-mix(in srgb, var(--el-brand) 40%, var(--el-border)); color: var(--el-brand); }
+    .grades button.g2:hover:not(:disabled) { background: var(--el-brand-soft); border-color: var(--el-brand); color: var(--el-brand); }
+    .grades button.g3 { border-color: color-mix(in srgb, var(--el-ok) 40%, var(--el-border)); color: var(--el-ok); }
+    .grades button.g3:hover:not(:disabled) { background: var(--el-ok-soft); border-color: var(--el-ok); color: var(--el-ok); }
+
+    .actions-row { display: flex; gap: 10px; }
+    .actions-row button.primary { flex: 1; padding: 13px; font-size: 14px; border-radius: var(--el-radius-m); }
+    #actions { display: flex; gap: 10px; }
+    #actions > button.primary { flex: 1; padding: 13px; font-size: 14px; border-radius: var(--el-radius-m); }
+
+    .kbd-hint { text-align: center; color: var(--el-text-3); font-size: 11.5px; }
+    .kbd {
+      border: 1px solid var(--el-border-strong);
+      border-bottom-width: 2px; border-radius: 5px;
+      padding: 1px 6px; margin: 0 2px;
+      font-size: 10.5px; font-family: var(--el-mono);
+      background: var(--el-surface); color: var(--el-text-2);
+    }
+
+    /* 结束页 */
+    .done-title { font-size: 26px; font-weight: 700; }
+    .done-stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <span class="logo" style="width:24px;height:24px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M20 17v5H6.5a2.5 2.5 0 0 1 0-5"/></svg></span>
+    <h1>今日抽卡</h1>
+    <span class="badge" id="mode-badge">翻卡</span>
+    <div class="progress">
+      <span class="tiny" id="p-label">0 / 0</span>
+      <div class="bar" style="flex:1"><i id="p-bar" style="width:0%"></i></div>
+      <span class="tiny" id="p-meta"></span>
+    </div>
+    <span class="spacer"></span>
+    <span class="tiny" id="host-state"><span class="dot" id="host-dot"></span> <span id="host-text">检测中…</span></span>
+    <button id="btn-done">结束</button>
+  </div>
+
+  <div class="main">
+    <div class="stage">
+      <div class="card" id="card">
+        <div class="hint">正在取今日队列…</div>
+      </div>
+      <div id="actions"></div>
+      <div class="kbd-hint">
+        <span class="kbd">空格</span> 显示答案
+        <span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span><span class="kbd">4</span> 评分
+        <span class="kbd">S</span> 发音
+        <span class="kbd">Esc</span> 结束
+      </div>
+    </div>
+  </div>
+
+  <script src="lib/icons.js"></script>
+  <script type="module" src="study.js"></script>
+</body>
+</html>

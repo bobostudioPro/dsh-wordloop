@@ -1,0 +1,80 @@
+{
+  "manifest_version": 3,
+  "name": "英语学习 · 划词卡",
+  "short_name": "英语学习",
+  "description": "划词即发音翻译、一键收卡、抽卡式间隔复习；与本地 DeepSeek Harness 双向同步词汇库与学习统计。",
+  "version": "1.0.0",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "contextMenus",
+    "activeTab",
+    "tabs",
+    "scripting",
+    "alarms"
+  ],
+  "host_permissions": [
+    "<all_urls>",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "src/lib/icons.js",
+        "src/content/content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": false
+    }
+  ],
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_title": "英语学习 · 划词卡",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "options_page": "src/options.html",
+  "commands": {
+    "toggle-selection": {
+      "suggested_key": {
+        "default": "Alt+Shift+T"
+      },
+      "description": "开/关本页划词取词"
+    },
+    "start-review": {
+      "suggested_key": {
+        "default": "Alt+Shift+R"
+      },
+      "description": "开始今日抽卡复习"
+    }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/study.html"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtTTWrx2OzBSHXVDhhpIqWZAz8egVKvCl/A2gNRgMU/wI8bo0yNCL3IH17OOgoOvTzVFhVw1WtSU02d8QXpV3qoHeMgVjm6ShOEgR93E+krbK+DG7Jqn8oxj8nMw9jdxyNefDGANcqLxL1WWHz89MY9mhfSSI2HXPMsej13BXeQ3swG+eEjYbMu6IgZr9GwEc2LEEMfc0VjEamSoaq3i/Gi8744TQ3XjYvI7hMdTgYYkVgFhY0VfwXns081KLqT3hXeC/yxgnAcRGE8mgLrn2jfgzo07SA754E/74vIMyQ1oXvgUI7jqE+z1wLnjuLIQ3g2enuSJpBmm4LqTBf1RFWwIDAQAB"
+}

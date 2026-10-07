@@ -1,0 +1,64 @@
+name: Release
+
+# 发布规则（照社区发布工程规范，都是踩过的坑）：
+#   · 只由 **tag 推送**触发，绝不手动 npm publish —— 手动发布正是 release notes 与
+#     CHANGELOG 漂移的根源
+#   · npm 发布与 GitHub Release 由**同一个** workflow 完成，保证两者一致
+#   · 带 --provenance：一个参数换来签名的供应链证明（需要 id-token: write）
+#   · 同一个 tag 不能重发：发错了就修 commit、强移 tag、重跑
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch: {}      # 允许手动触发一次演练（不会发到 npm，见下面的判断）
+
+permissions:
+  contents: write            # 建 GitHub Release 需要
+  id-token: write            # npm provenance 需要
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+
+      # 本项目零第三方运行时依赖：所有工具只用 node: 内置模块，无需 install。
+      # 也正因如此，这里不缓存、不锁文件，CI 冷启动只有几秒。
+      - name: 七套回归（浏览器相关套件无 Chrome 会自动跳过）
+        run: node tools/test-all.mjs
+
+      - name: 包自检（清单 / 敏感内容 / tarball 内容 / 独立加载）
+        run: node tools/pack-plugin.mjs
+
+      - name: 版本与 tag 一致性
+        run: |
+          PKG=$(node -p "require('./dsh-plugin/package.json').version")
+          TAG=${GITHUB_REF_NAME#v}
+          echo "package.json=$PKG  tag=$TAG"
+          if [ "$PKG" != "$TAG" ]; then
+            echo "::error::tag ($TAG) 与 package.json 版本 ($PKG) 不一致，拒绝发布"
+            exit 1
+          fi
+
+      - name: npm publish（带 provenance）
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: dsh-plugin
+        run: npm publish --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "release $GITHUB_REF_NAME 已存在，跳过"
+          else
+            gh release create "$GITHUB_REF_NAME" --generate-notes
+          fi

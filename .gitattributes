@@ -1,0 +1,17 @@
+# 统一换行符，避免 Windows/Linux 协作时整文件 diff
+* text=auto eol=lf
+
+# PowerShell 脚本必须保留 CRLF（Windows PowerShell 5.1 对 LF 的宽容度很差，
+# 早先 install-to-chrome.ps1 就因为换行/编码问题报过 MissingEndCurlyBrace）
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 二进制：不要做任何文本转换
+*.png binary
+*.ico binary
+*.jpg binary
+*.zip binary
+*.crx3 binary
+*.pem binary
+*.der binary

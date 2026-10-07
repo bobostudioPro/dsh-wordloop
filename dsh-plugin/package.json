@@ -1,0 +1,64 @@
+{
+  "name": "dsh-wordloop",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "划词即发音翻译、一键收卡、SM-2 抽卡复习与统计看板：Chrome 扩展 + DSH 宿主双向同步的英语学习插件。",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "bobostudio",
+  "homepage": "https://github.com/bobostudio/dsh-wordloop#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bobostudio/dsh-wordloop.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bobostudio/dsh-wordloop/issues"
+  },
+  "main": "lib/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "english",
+    "english-learning",
+    "vocabulary",
+    "dictionary",
+    "flashcard",
+    "spaced-repetition",
+    "srs",
+    "anki",
+    "translation",
+    "单词",
+    "背单词",
+    "英语学习"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-runtime"
+      ],
+      "platform": "web"
+    }
+  },
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./client/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "client",
+    "cordis.patch.yml",
+    "data-format.md",
+    "README.md",
+    "LICENSE"
+  ]
+}

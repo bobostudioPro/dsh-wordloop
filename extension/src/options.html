@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>英语学习 · 设置</title>
+  <link rel="stylesheet" href="./theme.css" />
+  <style>
+    body { min-height: 100vh; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px 48px; }
+    .wrap .head { margin: 0 -20px 20px; padding-left: 20px; padding-right: 20px; }
+
+    /* 节标题：编号圆片 + 标题 */
+    .section-title { display: flex; align-items: center; gap: 9px; margin: 20px 0 10px; }
+    .section-title .num {
+      width: 20px; height: 20px; border-radius: 7px; flex: none;
+      background: var(--el-brand-grad); color: #fff;
+      font-size: 11px; font-weight: 700;
+      display: grid; place-items: center;
+    }
+    .section-title h2 { font-size: 14px; }
+
+    .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .field-grid .full { grid-column: 1 / -1; }
+
+    .card .row + .result { margin-top: 2px; }
+
+    .log {
+      background: var(--el-surface-2);
+      border: 1px solid var(--el-border);
+      border-radius: var(--el-radius-s);
+      padding: 10px 12px;
+      font-family: var(--el-mono);
+      font-size: 11.5px;
+      white-space: pre-wrap; word-break: break-all;
+      max-height: 220px; overflow-y: auto;
+      line-height: 1.7;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <span class="logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+      <h1>英语学习 · 设置</h1>
+      <span class="spacer"></span>
+      <span class="badge" id="ver"></span>
+    </div>
+
+    <div class="section-title"><span class="num">1</span><h2>连接 DeepSeek Harness（双向同步）</h2></div>
+    <div class="card">
+      <div class="field-grid">
+        <label class="field full">DSH 地址
+          <input type="text" id="host" placeholder="http://127.0.0.1:19387" />
+        </label>
+        <label class="field full">配对令牌（从 DSH 面板「英语学习 → 设置与安装」复制）
+          <input type="password" id="token" placeholder="64 位十六进制令牌" spellcheck="false" autocomplete="off" />
+        </label>
+      </div>
+      <div class="row">
+        <button class="primary" id="btn-save">保存并测试</button>
+        <button id="btn-check">测试连接</button>
+        <button id="btn-sync">立即同步</button>
+        <button class="ghost" id="btn-reveal-token" title="核对令牌是否粘贴完整">显示令牌</button>
+        <span class="spacer"></span>
+        <span class="tiny" id="conn-state"><span class="dot" id="conn-dot"></span> <span id="conn-text">未测试</span></span>
+      </div>
+      <!-- 结果直接显示在按钮下方：以前写进页面底部的「诊断」框，点了按钮等于没反馈 -->
+      <div id="pair-result" class="result" hidden></div>
+      <div class="tiny">
+        未配对也能用：查词走本地词表、收卡与复习全部本地可用，只是不与 DSH 同步。<br />
+        令牌只用于本机 <code>127.0.0.1</code>，不会发往任何外部服务器。粘贴时不要带首尾空格或换行（会自动裁剪）。
+      </div>
+    </div>
+
+    <div class="section-title"><span class="num">2</span><h2>划词与发音</h2></div>
+    <div class="card">
+      <label class="check"><input type="checkbox" id="selectionEnabled" /> 开启划词取词（Alt+Shift+T 可随时切换）</label>
+      <label class="check"><input type="checkbox" id="autoSpeak" /> 弹出词卡时自动发音</label>
+      <div class="field-grid">
+        <label class="field">发音口音
+          <select id="accent">
+            <option value="us">美音</option>
+            <option value="uk">英音</option>
+          </select>
+        </label>
+        <label class="field">默认复习模式
+          <select id="mode">
+            <option value="flip">翻卡：看词猜义</option>
+            <option value="listen">听音辨词</option>
+            <option value="cloze">完形填空</option>
+            <option value="choice">四选一</option>
+          </select>
+        </label>
+      </div>
+      <label class="field">划词黑名单（每行一个域名，支持 <code>*.example.com</code>）
+        <textarea id="blacklist" rows="3" placeholder="mail.google.com&#10;*.bank.com"></textarea>
+      </label>
+      <label class="check"><input type="checkbox" id="allowMyMemory" /> 允许第三方整句翻译兜底（MyMemory，会把选中的句子发到外部）</label>
+    </div>
+
+    <div class="section-title"><span class="num">3</span><h2>学习节奏</h2></div>
+    <div class="card">
+      <div class="field-grid">
+        <label class="field">每日目标（复习次数，仅用于进度条）
+          <input type="number" id="dailyGoal" min="1" max="999" />
+        </label>
+        <label class="field">每日新卡上限
+          <input type="number" id="newLimit" min="0" max="500" />
+        </label>
+        <label class="field">单次队列复习上限
+          <input type="number" id="reviewLimit" min="10" max="999" />
+        </label>
+        <label class="field">抽卡惊喜位比例（0–0.5，混入已学卡）
+          <input type="number" id="surpriseRatio" min="0" max="0.5" step="0.05" />
+        </label>
+      </div>
+      <div class="row">
+        <button class="primary" id="btn-save-prefs">保存偏好</button>
+        <span class="tiny" id="prefs-state"></span>
+      </div>
+    </div>
+
+    <div class="section-title"><span class="num">4</span><h2>词库</h2></div>
+    <div class="card">
+      <div class="tiny" id="glossary-info">读取中…</div>
+      <label class="field">批量导入单词（每行一个，或用逗号/空格分隔）
+        <textarea id="import-words" rows="3" placeholder="serendipity&#10;resilient&#10;ambiguous"></textarea>
+      </label>
+      <div class="row">
+        <button id="btn-import">导入为卡</button>
+        <button id="btn-export">导出全部卡（JSON）</button>
+        <span class="spacer"></span>
+        <button class="danger" id="btn-purge">清理 30 天前回收站与缓存</button>
+      </div>
+      <div class="tiny" id="data-state"></div>
+    </div>
+
+    <div class="section-title"><span class="num">5</span><h2>诊断</h2></div>
+    <div class="card">
+      <div class="row">
+        <button id="btn-diag">运行自检</button>
+        <span class="spacer"></span>
+        <span class="tiny">扩展 ID：<code id="ext-id">—</code></span>
+      </div>
+      <div class="log" id="diag">点「运行自检」检查存储、词表、宿主连接与同步状态。</div>
+    </div>
+  </div>
+
+  <script src="lib/icons.js"></script>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

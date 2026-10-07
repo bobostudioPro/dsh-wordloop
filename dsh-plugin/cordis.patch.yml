@@ -1,0 +1,16 @@
+# dsh-wordloop bundle patch：把本插件插入 profile 的 loader 层栈。
+#
+# 安装方式（DSH 启动时读取）：
+#   1. 把包放到 <profile>/plugins/<目录>（或就地 link），或直接 `dsh plugin add dsh-wordloop`
+#   2. profile package.json：dependencies 加 "dsh-wordloop": "link:./plugins/<目录>"
+#      dsh.profile.bundles 末尾加 "dsh-wordloop"
+#   3. pnpm install（生成 node_modules 符号链接）
+#   4. 重启 DSH —— 新增 bundle 无法热加载
+#
+# 可选配置（写用户补丁层 <profile>/cordis.patch.yml，targeting 条目 id dsh-wordloop）：
+#   dataRoot       卡库数据目录，默认 <工作区>/english-learning/data
+#   extensionDir   扩展源码目录，默认 <项目根>/extension
+#   extensionId    显式指定扩展 ID（默认从 dist/manifest.json 的 key 派生）
+- insert:
+    - id: dsh-wordloop
+      name: dsh-wordloop

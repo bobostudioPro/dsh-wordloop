@@ -1,0 +1,34 @@
+# 构建与测试产物
+node_modules/
+extension/dist/
+tools/.e2e-shots/
+tools/.pack/
+tools/.preview-profile/
+tools/.visual-profile/
+tools/.visual-src-profile/
+tools/.e2e-profile/
+tools/.dbg-css-profile/
+dsh-plugin/test/.data/
+# 测试宿主每次运行都会新建数据目录（.data-ext / .data-badjson / .data-dbg / .data-nollm …），
+# 里面是带令牌的 config.json 与日志 —— 用通配一次覆盖，别再逐个补（漏过一次）
+dsh-plugin/test/.data*/
+# 词表抓取缓存：构建产物 glossary.seed.json 已入库，缓存不必进仓
+tools/.cache/
+*.tgz
+
+# 本机数据（卡库、令牌、日志）——绝不入库
+data/
+
+# 签名私钥与打包产物——绝不入库
+tools/keys/*.pem
+tools/keys/*.pub.der
+*.crx3
+*.zip
+!extension/icons/*.png
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+*.bak-*
