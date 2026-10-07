@@ -1,0 +1,21 @@
+# Netlify 配置：GitHub Pages 不可用时的替代发布方式
+#
+#   方式一（最快，不需要 Git）：打开 https://app.netlify.com/drop ，把 docs/ 文件夹拖进去
+#   方式二（连仓库，自动重新部署）：New site from Git → 选本仓库 → 这里已配好
+#
+# 本文件让 Netlify 知道：站点就是 docs/ 目录，且**不需要任何构建步骤**（纯静态）。
+
+[build]
+  publish = "docs"
+  command = ""
+
+# 静态资源长缓存；HTML 不缓存，保证改完立刻生效
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, immutable"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

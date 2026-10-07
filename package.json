@@ -15,6 +15,7 @@
     "site:assets": "node tools/site-assets.mjs",
     "site:check": "node tools/site-check.mjs",
     "site:preview": "node tools/site-preview.mjs",
+    "site:serve": "node tools/serve-site.mjs",
     "prepublishOnly": "node tools/refuse-root-publish.mjs"
   },
   "engines": {
