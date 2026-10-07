@@ -1,16 +1,18 @@
 {
-  "name": "dsh-wordloop-workspace",
+  "name": "dsh-wordloop",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "dsh-wordloop 的工作区：Chrome 划词扩展 + DSH 宿主插件（发布到 npm 的是 dsh-plugin/ 子目录）",
+  "description": "dsh-wordloop：Chrome 划词扩展 + DSH 宿主插件（发布到 npm 的是 dsh-plugin/ 子目录）",
   "scripts": {
     "test": "node tools/test-all.mjs",
     "build": "node tools/build-extension.mjs --zip --crx",
     "preview": "node tools/panel-preview.mjs",
     "bench": "node tools/bench-routes.mjs",
     "pack": "node tools/pack-plugin.mjs",
-    "publish:plugin": "node tools/publish-plugin.mjs"
+    "publish:plugin": "node tools/publish-plugin.mjs",
+    "publish:plugin:stage": "node tools/publish-plugin.mjs --stage",
+    "prepublishOnly": "node tools/refuse-root-publish.mjs"
   },
   "engines": {
     "node": ">=22"
