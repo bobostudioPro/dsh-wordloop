@@ -15,8 +15,7 @@
 - **双向同步**：记录级 last-write-wins + tombstone 删除 + 复习事件只追加，两端口径一致（有测试保证）。
 - **零云依赖**：数据只在 `127.0.0.1` 与本机文件之间流动；AI 功能走你本机的 DSH 模型。
 
-> **落地页**：[docs/](docs/) 是给用户看的宣传页（纯静态、零外部请求），
-> 发布地址 https://bobostudio.github.io/dsh-wordloop/ 。
+> **落地页**：https://dsh-wordloop.pages.dev/ （源码在 [docs/](docs/)，纯静态、零外部请求）
 > 页面上的所有截图都由 `node tools/site-assets.mjs` 与 `node tools/panel-preview.mjs --site`
 > **从真实界面生成**，不手画 mock —— 界面改了重跑这两条命令即可，宣传图不会与产品脱节。
 
@@ -320,14 +319,21 @@ $node = "$env:USERPROFILE\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\nod
 不引外部字体），深色主题，移动端适配。
 
 ```bash
-node tools/site-assets.mjs          # 生成首屏截图素材（真实扩展 + 真实文章页 + 真实查词）
+node tools/site-assets.mjs          # 生成首屏/窄屏/社交卡素材（真实扩展 + 真实文章页 + 真实查词）
 node tools/panel-preview.mjs --site # 生成面板截图素材（WebP，与生产 CSS 同源）
-node tools/site-check.mjs           # 静态闸门：引用完整性 / 零外部资源 / SEO / 可读性 / 文案真实性
+node tools/site-check.mjs           # 静态闸门：引用完整性 / 大小写 / SEO / 可读性 / 文案真实性
 node tools/site-preview.mjs         # 逐屏截图到 tools/.site-shots/，用来自查视觉效果
+node tools/serve-site.mjs           # 本地预览（会同时打印局域网地址，手机可核对窄屏）
+npm run site:deploy                 # 发布（Cloudflare Pages）
 ```
 
-发布：GitHub Pages 从 `main` 分支的 `/docs` 目录直接发布（传统分支发布，**不依赖 Actions**）。
-改完页面直接 push 即可，无需构建步骤；`docs/.nojekyll` 用来阻止 Jekyll 处理这些静态文件。
+**发布：Cloudflare Pages**，生产地址 https://dsh-wordloop.pages.dev/ 。
+选它而不是 GitHub Pages 的原因很实在：本账号的 GitHub Actions 被平台禁用，而 GitHub Pages
+的构建**同样跑在 Actions 基础设施上**（实测工作流零运行记录、Pages 构建列表为空），
+所以只要 Actions 不恢复，`main:/docs` 那条路就发布不了。Cloudflare Pages 直传静态文件，
+不依赖 Actions。配置见仓库根目录的 `wrangler.toml`（`pages_build_output_dir = "docs"`，零构建步骤）。
+
+本地 `netlify.toml` 也一并备着 —— 想换托管时拖 `docs/` 文件夹到 Netlify Drop 即可，同样不需要 Actions。
 
 几个刻意的取舍：
 
@@ -336,6 +342,9 @@ node tools/site-preview.mjs         # 逐屏截图到 tools/.site-shots/，用�
   所以图上看到什么，产品里就是什么。截图前会把一条「已补全」的查词结果预置进扩展缓存，
   避免拍下「补全中…」这种半成品状态。
 - **窄屏单独出图**。整图缩到 390px 宽时词卡会小到读不清，所以另出一张卡片特写，由 `<picture>` 切换。
+- **社交卡是独立的 PNG 且用绝对 URL**。抓取器不解析相对路径，部分平台也不认 WebP；
+  `og:image` 写相对路径等于分享出去没有缩略图 —— 而这一页的全部目的就是分享引流。
+  这三条（绝对 URL / PNG / 文件存在）都有断言守着。
 - **揭示动画是渐进增强**：默认完全可见，只有 JS 真跑起来才隐藏等待淡入 —— 脚本失败不会白屏。
   这个坑真踩过：预览里拍到过整屏空白，才发现「把内容藏在 JS 后面」有多脆。
 - `tools/site-check.mjs` 已作为**第 8 套**接进回归（引用、SEO、图片尺寸、零外部资源、

@@ -21,6 +21,8 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = dirname(HERE)
 const DIST = join(ROOT, 'extension', 'dist')
 const SITE_DIR = join(ROOT, 'docs', 'assets')
+// 生成社交卡时用到的临时 HTML 落在这里（已被 .gitignore 覆盖）
+const SHOT_DIR = join(HERE, '.site-shots')
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 const PROFILE = join(HERE, '.site-profile-' + process.pid + '-' + Date.now())
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -135,6 +137,7 @@ class Cdp {
 }
 
 mkdirSync(SITE_DIR, { recursive: true })
+mkdirSync(SHOT_DIR, { recursive: true })
 rmSync(PROFILE, { recursive: true, force: true })
 mkdirSync(PROFILE, { recursive: true })
 
@@ -364,6 +367,54 @@ try {
   const kb2 = Math.round(statSync(out2).size / 1024)
   console.log('✓ ' + out2 + '  (' + kb2 + ' KB, ' + cardBox.w + '×' + cardBox.h + ' @2.4x，窄屏用)')
   if (kb2 < 10) failed = true
+
+  // ── 6. 社交分享卡（og:image）────────────────────────────────────────────
+  // 必须是**绝对 URL 的 PNG/JPG**：抓取器不解析相对路径，且部分平台不认 WebP。
+  // 这里现画一张 1200×630 的品牌卡（深色底 + 标题 + 真实卡片截图内嵌）。
+  const ogHtml = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden;
+         font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+         background: #0a0b10; color: #eef1f7; position: relative; }
+  .glow { position: absolute; inset: -40% -20% auto -20%; height: 700px;
+          background: radial-gradient(50% 50% at 25% 35%, rgba(109,132,240,.30), transparent 62%),
+                      radial-gradient(45% 45% at 80% 20%, rgba(157,123,240,.24), transparent 66%); }
+  .row { position: relative; display: flex; align-items: center; height: 100%; padding: 0 64px; gap: 50px; }
+  .copy { flex: 1; min-width: 0; }
+  .brand { display: flex; align-items: center; gap: 12px; font-size: 25px; font-weight: 700; margin-bottom: 24px; }
+  .mark { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center;
+          background: linear-gradient(140deg, #6d84f0, #9d7bf0); font-size: 22px; }
+  h1 { font-size: 66px; line-height: 1.06; letter-spacing: -.035em; font-weight: 800; }
+  p { margin-top: 20px; font-size: 24px; line-height: 1.5; color: #a8b0c0; max-width: 14em; }
+  .shot { flex: 0 0 500px; width: 500px; min-width: 0; border-radius: 14px; overflow: hidden;
+          border: 1px solid rgba(255,255,255,.16); box-shadow: 0 30px 70px rgba(0,0,0,.6); }
+  .shot img { display: block; width: 100%; height: auto; }
+</style></head>
+<body>
+  <div class="glow"></div>
+  <div class="row">
+    <div class="copy">
+      <div class="brand"><span class="mark">书</span> dsh-wordloop</div>
+      <h1>划一下，<br />就记住。</h1>
+      <p>划词即发音翻译、一键收卡，回到 DSH 用抽卡把词背下来。</p>
+    </div>
+    <div class="shot"><img src="file:///${join(SITE_DIR, 'hero-card.webp').replace(/\\/g, '/')}" alt="" /></div>
+  </div>
+</body></html>`
+  const ogPath = join(SHOT_DIR, 'og-card.html')
+  writeFileSync(ogPath, ogHtml, 'utf8')
+  await cdp.send('Page.navigate', { url: 'file:///' + ogPath.replace(/\\/g, '/') })
+  await sleep(700)
+  const ogShot = await cdp.send('Page.captureScreenshot', {
+    format: 'png', captureBeyondViewport: true,
+    clip: { x: 0, y: 0, width: 1200, height: 630, scale: 2 }
+  })
+  const ogOut = join(SITE_DIR, 'og.png')
+  writeFileSync(ogOut, Buffer.from(ogShot.data, 'base64'))
+  const kbOg = Math.round(statSync(ogOut).size / 1024)
+  console.log('✓ ' + ogOut + '  (' + kbOg + ' KB, 1200×630 @2x，社交分享用)')
+  if (kbOg < 10) failed = true
 
   cdp.close()
   browser.close()

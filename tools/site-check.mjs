@@ -88,8 +88,22 @@ check('有 title', /<title>[^<]{8,}<\/title>/.test(html))
 const desc = (html.match(/<meta name="description" content="([^"]+)"/) || [])[1] || ''
 check('description 长度合适（40–200）', desc.length >= 40 && desc.length <= 200, String(desc.length))
 check('有 canonical', /rel="canonical"/.test(html))
+check('canonical 指向真实生产域名', /rel="canonical" href="https:\/\/dsh-wordloop\.pages\.dev\/"/.test(html), (html.match(/rel="canonical" href="([^"]+)"/) || [])[1])
+check('没有残留失效域名（GitHub Pages）', !/bobostudio\.github\.io/.test(html))
 check('有 og:title / og:image', /property="og:title"/.test(html) && /property="og:image"/.test(html))
 check('有 Twitter 卡片', /name="twitter:card"/.test(html))
+{
+  // og:image 必须是绝对 URL 且真实存在、且不是 WebP —— 抓取器不解析相对路径，
+  // 部分平台也不认 WebP。这三条任何一条不满足，分享出去就是没有缩略图。
+  const og = (html.match(/property="og:image" content="([^"]+)"/) || [])[1] || ''
+  check('og:image 是绝对 URL', /^https:\/\/[^/]+\//.test(og), og)
+  const local = og.replace(/^https:\/\/[^/]+\//, '')
+  check('og:image 文件存在: ' + local, existsSync(join(SITE, local)))
+  check('og:image 用 PNG/JPG（不是 WebP）', /\.(png|jpe?g)$/i.test(og), og)
+  check('og:image 声明了尺寸', /property="og:image:width"/.test(html) && /property="og:image:height"/.test(html))
+  const ogSize = existsSync(join(SITE, local)) ? statSync(join(SITE, local)).size : 0
+  check('og:image 体积合理（< 1.5MB）', ogSize > 10000 && ogSize < 1.5 * 1024 * 1024, Math.round(ogSize / 1024) + ' KB')
+}
 check('有 JSON-LD 结构化数据', /application\/ld\+json/.test(html))
 check('favicon 已声明', /rel="icon"[^>]*favicon\.svg/.test(html))
 

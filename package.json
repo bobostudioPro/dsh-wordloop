@@ -16,6 +16,7 @@
     "site:check": "node tools/site-check.mjs",
     "site:preview": "node tools/site-preview.mjs",
     "site:serve": "node tools/serve-site.mjs",
+    "site:deploy": "npx --yes wrangler@latest pages deploy --commit-dirty=true",
     "prepublishOnly": "node tools/refuse-root-publish.mjs"
   },
   "engines": {

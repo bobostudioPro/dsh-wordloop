@@ -20,6 +20,10 @@ const SITE = join(SITE_DIR, 'index.html')
 const OUT = join(HERE, '.site-shots')
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 const PROFILE = join(HERE, '.site-preview-profile-' + process.pid)
+// --url <地址>：直接验收一个已部署的地址（生产环境渲染验收），不启本地服务
+const LIVE_URL = (() => { const i = process.argv.indexOf('--url'); return i >= 0 ? process.argv[i + 1] : null })()
+const OUT_DIR = LIVE_URL ? join(HERE, '.site-shots-live') : OUT
+const KEY = LIVE_URL ? 'live-' : ''
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 if (!existsSync(CHROME)) {
@@ -48,8 +52,8 @@ class Cdp {
   close() { try { this.ws.close() } catch { /* ignore */ } }
 }
 
-rmSync(OUT, { recursive: true, force: true })
-mkdirSync(OUT, { recursive: true })
+rmSync(OUT_DIR, { recursive: true, force: true })
+mkdirSync(OUT_DIR, { recursive: true })
 rmSync(PROFILE, { recursive: true, force: true })
 mkdirSync(PROFILE, { recursive: true })
 
@@ -96,7 +100,7 @@ try {
     res.end(readFileSync(file))
   })
   await new Promise((r) => server.listen(0, '127.0.0.1', r))
-  const url = 'http://127.0.0.1:' + server.address().port + '/'
+  const url = LIVE_URL || ('http://127.0.0.1:' + server.address().port + '/')
 
   async function captureSet(label, width, height, scale) {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: label === 'mobile' })
@@ -135,9 +139,9 @@ try {
         format: 'png', captureBeyondViewport: true,
         clip: { x: 0, y, width, height: h, scale }
       })
-      const file = join(OUT, label + '-' + (i + 1) + '.png')
+      const file = join(OUT_DIR, KEY + label + '-' + (i + 1) + '.png')
       writeFileSync(file, Buffer.from(shot.data, 'base64'))
-      console.log('    ' + label + '-' + (i + 1) + '.png')
+      console.log('    ' + KEY + label + '-' + (i + 1) + '.png')
     }
     return slices
   }
@@ -152,7 +156,7 @@ try {
   for (const e of errors.slice(0, 8)) console.log('  ! ' + e)
   if (errors.length) failed = true
 
-  console.log('\n桌面 ' + desktopSlices + ' 屏 + 移动 ' + mobileSlices + ' 屏 → ' + OUT)
+  console.log('\n' + (LIVE_URL ? '线上地址：' + LIVE_URL : '本地') + '　桌面 ' + desktopSlices + ' 屏 + 移动 ' + mobileSlices + ' 屏 → ' + OUT_DIR)
   cdp.close()
 } catch (e) {
   console.error('预览失败：' + (e && e.stack ? e.stack : e))
