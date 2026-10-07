@@ -6,7 +6,7 @@
 // 装载 extension/dist、打开一个排版讲究的文章页，在扩展的隔离世界里触发真实查词管线，
 // 然后把「划词浮层压在文章上」的画面截下来。任何 mock 都做不到这种可信度。
 //
-// 产物：site/assets/hero-overlay.webp
+// 产物：docs/assets/hero-overlay.webp
 //
 // ⚠ 必须在**扩展的隔离世界**（chrome-extension:// origin）里求值才能拿到
 //   window.__englishLearning —— 在主世界读永远是 undefined（踩过）。
@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = dirname(HERE)
 const DIST = join(ROOT, 'extension', 'dist')
-const SITE_DIR = join(ROOT, 'site', 'assets')
+const SITE_DIR = join(ROOT, 'docs', 'assets')
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 const PROFILE = join(HERE, '.site-profile-' + process.pid + '-' + Date.now())
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))

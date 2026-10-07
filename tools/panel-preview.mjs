@@ -43,7 +43,7 @@ if (!existsSync(CHROME)) {
 // 与预览模式共用同一套 DOM 复刻 + 生产 CSS，所以宣传图与真实界面**零漂移**；
 // 直接让 Chrome 输出 WebP（CDP 支持 format:webp），省掉一次转码。
 const SITE_MODE = process.argv.includes('--site')
-const SITE_DIR = join(ROOT, 'site', 'assets')
+const SITE_DIR = join(ROOT, 'docs', 'assets')
 const SITE_SHOTS = [
   { file: 'panel-study.webp', dom: () => header('抽卡') + studyPane({ revealed: true }) },
   { file: 'panel-library.webp', dom: () => header('词汇库') + libraryPane() },

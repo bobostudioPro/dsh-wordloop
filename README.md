@@ -15,8 +15,8 @@
 - **双向同步**：记录级 last-write-wins + tombstone 删除 + 复习事件只追加，两端口径一致（有测试保证）。
 - **零云依赖**：数据只在 `127.0.0.1` 与本机文件之间流动；AI 功能走你本机的 DSH 模型。
 
-> **落地页**：[site/](site/) 是给用户看的宣传页（纯静态、零外部请求），
-> 由 `.github/workflows/pages.yml` 自动发布到 GitHub Pages。
+> **落地页**：[docs/](docs/) 是给用户看的宣传页（纯静态、零外部请求），
+> 发布地址 https://bobostudio.github.io/dsh-wordloop/ 。
 > 页面上的所有截图都由 `node tools/site-assets.mjs` 与 `node tools/panel-preview.mjs --site`
 > **从真实界面生成**，不手画 mock —— 界面改了重跑这两条命令即可，宣传图不会与产品脱节。
 
@@ -29,7 +29,7 @@
 | `extension/` | Chrome MV3 扩展源码；`extension/dist/` 是 Chrome 实际加载的目录 |
 | `dsh-plugin/` | DSH 常驻插件（宿主 `lib/index.js` + 面板 `client/client.js`） |
 | `data/` | 卡库权威存储（`state.json` + `cards/*.json` + `events.jsonl`） |
-| `site/` | 落地页（静态站点，含真实界面截图素材） |
+| `docs/` | 落地页（GitHub Pages 发布目录，含真实界面截图素材） |
 | `tools/` | 构建、词表生成、安装脚本、测试与 E2E |
 | `dsh-plugin/data-format.md` | **两端共享的数据契约**（改字段必须同步改两端 + 本文档） |
 
@@ -314,7 +314,7 @@ $node = "$env:USERPROFILE\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\nod
 改版后想核对视觉效果，跑 `node tools/visual-check.mjs` 看 `tools/.e2e-shots/` 里的截图，
 不用手动开浏览器。
 
-### 落地页（`site/`）
+### 落地页（`docs/`）
 
 面向用户的宣传页。纯静态：一个 HTML + 一个 CSS + 一个 JS，**零外部请求**（不引 CDN、
 不引外部字体），深色主题，移动端适配。
@@ -325,6 +325,9 @@ node tools/panel-preview.mjs --site # 生成面板截图素材（WebP，与生�
 node tools/site-check.mjs           # 静态闸门：引用完整性 / 零外部资源 / SEO / 可读性 / 文案真实性
 node tools/site-preview.mjs         # 逐屏截图到 tools/.site-shots/，用来自查视觉效果
 ```
+
+发布：GitHub Pages 从 `main` 分支的 `/docs` 目录直接发布（传统分支发布，**不依赖 Actions**）。
+改完页面直接 push 即可，无需构建步骤；`docs/.nojekyll` 用来阻止 Jekyll 处理这些静态文件。
 
 几个刻意的取舍：
 

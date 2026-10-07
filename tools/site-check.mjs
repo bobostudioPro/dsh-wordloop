@@ -11,7 +11,7 @@ import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const SITE = join(dirname(HERE), 'site')
+const SITE = join(dirname(HERE), 'docs')
 const html = readFileSync(join(SITE, 'index.html'), 'utf8')
 
 let passed = 0

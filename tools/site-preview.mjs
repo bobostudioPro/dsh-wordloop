@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = dirname(HERE)
-const SITE = join(ROOT, 'site', 'index.html')
+const SITE = join(ROOT, 'docs', 'index.html')
 const OUT = join(HERE, '.site-shots')
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 const PROFILE = join(HERE, '.site-preview-profile-' + process.pid)
