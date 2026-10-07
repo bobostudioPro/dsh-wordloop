@@ -8,13 +8,15 @@
 // 产物：tools/.site-shots/desktop-N.png、mobile-N.png
 
 import { spawn, spawnSync } from 'node:child_process'
-import { mkdirSync, rmSync, existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs'
-import { join, dirname } from 'node:path'
+import { mkdirSync, rmSync, existsSync, readFileSync, writeFileSync, statSync } from 'node:fs'
+import { join, dirname, extname } from 'node:path'
+import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = dirname(HERE)
-const SITE = join(ROOT, 'docs', 'index.html')
+const SITE_DIR = join(ROOT, 'docs')
+const SITE = join(SITE_DIR, 'index.html')
 const OUT = join(HERE, '.site-shots')
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 const PROFILE = join(HERE, '.site-preview-profile-' + process.pid)
@@ -59,6 +61,9 @@ const child = spawn(CHROME, [
 let stderr = ''
 child.stderr.on('data', (c) => { stderr += String(c) })
 
+// server 在 try 外声明：否则 finally 里关不到它（而且**它会让 Node 事件循环一直活着**，
+// 少一个 process.exit 脚本就永不退出 —— 真踩过，工具卡在后台）。
+let server = null
 let failed = false
 try {
   let port = 0
@@ -77,7 +82,21 @@ try {
   await cdp.send('Page.enable')
   await cdp.send('Log.enable')
 
-  const url = 'file:///' + SITE.replace(/\\/g, '/')
+  // 用本地 HTTP 服务（而不是 file://）——Pages 就是这么服务的，
+  // 这样才能真正抓到「引用 404 / MIME 不对」这类上线才会暴露的问题。
+  const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon' }
+  server = createServer((req, res) => {
+    const rel = decodeURIComponent(String(req.url || '/').split('?')[0])
+    const file = join(SITE_DIR, rel === '/' ? 'index.html' : rel.replace(/^\/+/, ''))
+    if (!file.startsWith(SITE_DIR) || !existsSync(file) || !statSync(file).isFile()) {
+      console.log('  ! 404 ' + rel)   // 页面上有引错路径会在这里现形
+      res.writeHead(404, { 'content-type': 'text/plain' }); res.end('not found'); return
+    }
+    res.writeHead(200, { 'content-type': MIME[extname(file).toLowerCase()] || 'application/octet-stream' })
+    res.end(readFileSync(file))
+  })
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  const url = 'http://127.0.0.1:' + server.address().port + '/'
 
   async function captureSet(label, width, height, scale) {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: label === 'mobile' })
@@ -142,8 +161,10 @@ try {
   spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
   await sleep(400)
   try { rmSync(PROFILE, { recursive: true, force: true }) } catch { /* 可能被占用 */ }
+  try { if (server) server.close() } catch { /* 已关 */ }
 }
 
 console.log('')
 if (failed) { console.log('落地页预览：有问题需修'); process.exit(1) }
 console.log('落地页预览：完成 ✓')
+process.exit(0)

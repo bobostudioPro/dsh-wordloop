@@ -6,7 +6,7 @@
 // 图片没写 width/height 导致布局跳动、忘了 alt 影响可读性。这些在浏览器里看一眼
 // 未必发现，所以固化成断言。已接进回归（第 8 套）。
 
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync, readdirSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -45,6 +45,27 @@ for (const r of local) {
   const target = resolve(SITE, r.split('#')[0])
   check('引用存在: ' + r, existsSync(target))
 }
+
+// 大小写必须**逐字符**匹配：GitHub Pages 跑在大小写敏感的 Linux 上，
+// 本地 Windows 查不出来的 assets/ 与 Assets/ 差异，上线就是 404。
+{
+  let mismatch = 0
+  for (const r of local) {
+    const parts = r.split('#')[0].split('/')
+    let dir = SITE
+    for (const part of parts) {
+      let entries = []
+      try { entries = readdirSync(dir) } catch { break }
+      if (!entries.includes(part)) {
+        mismatch++
+        console.log('  ✗ 大小写不符: ' + r + '（实际是 ' + (entries.find((e) => e.toLowerCase() === part.toLowerCase()) || '不存在') + '）')
+      }
+      dir = join(dir, part)
+    }
+  }
+  check('引用大小写逐字符匹配（Pages 主机大小写敏感）', mismatch === 0, String(mismatch))
+}
+
 const remote = refs.filter((u) => /^https?:/.test(u))
 const assetRemote = remote.filter((u) => /\.(css|js|woff2?|ttf|png|jpe?g|webp|svg)(\?|$)/i.test(u))
 check('没有任何外部资源（零依赖承诺）', assetRemote.length === 0, assetRemote.join(', '))
