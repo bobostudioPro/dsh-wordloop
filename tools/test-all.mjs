@@ -22,7 +22,9 @@ const SUITES = [
   // 与 E2E 同理：没 Chrome 的环境（CI）跳过并通过。
   { name: '面板：抽卡页布局与尺寸（预览台）', file: join(ROOT, 'tools', 'panel-preview.mjs'), expect: /面板预览：全部通过|跳过面板预览/ },
   // 浏览器 E2E 需要本机有 Chrome；没有时会「跳过并通过」，不会拖垮整体回归
-  { name: '浏览器：扩展装载 / 浮层 / 词表（E2E）', file: join(ROOT, 'tools', 'e2e-extension.mjs'), expect: /全部通过|跳过浏览器 E2E/ }
+  { name: '浏览器：扩展装载 / 浮层 / 词表（E2E）', file: join(ROOT, 'tools', 'e2e-extension.mjs'), expect: /全部通过|跳过浏览器 E2E/ },
+  // 落地页：静态闸门（引用完整性、零外部资源、图片尺寸、SEO、可读性、真实文案）
+  { name: '落地页：素材 / 引用 / SEO / 可读性', file: join(ROOT, 'tools', 'site-check.mjs'), expect: /全部通过/ }
 ]
 
 const results = []

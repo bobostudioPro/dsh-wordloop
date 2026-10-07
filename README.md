@@ -15,6 +15,11 @@
 - **双向同步**：记录级 last-write-wins + tombstone 删除 + 复习事件只追加，两端口径一致（有测试保证）。
 - **零云依赖**：数据只在 `127.0.0.1` 与本机文件之间流动；AI 功能走你本机的 DSH 模型。
 
+> **落地页**：[site/](site/) 是给用户看的宣传页（纯静态、零外部请求），
+> 由 `.github/workflows/pages.yml` 自动发布到 GitHub Pages。
+> 页面上的所有截图都由 `node tools/site-assets.mjs` 与 `node tools/panel-preview.mjs --site`
+> **从真实界面生成**，不手画 mock —— 界面改了重跑这两条命令即可，宣传图不会与产品脱节。
+
 ---
 
 ## 目录结构
@@ -24,6 +29,7 @@
 | `extension/` | Chrome MV3 扩展源码；`extension/dist/` 是 Chrome 实际加载的目录 |
 | `dsh-plugin/` | DSH 常驻插件（宿主 `lib/index.js` + 面板 `client/client.js`） |
 | `data/` | 卡库权威存储（`state.json` + `cards/*.json` + `events.jsonl`） |
+| `site/` | 落地页（静态站点，含真实界面截图素材） |
 | `tools/` | 构建、词表生成、安装脚本、测试与 E2E |
 | `dsh-plugin/data-format.md` | **两端共享的数据契约**（改字段必须同步改两端 + 本文档） |
 
@@ -307,6 +313,30 @@ $node = "$env:USERPROFILE\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\nod
 
 改版后想核对视觉效果，跑 `node tools/visual-check.mjs` 看 `tools/.e2e-shots/` 里的截图，
 不用手动开浏览器。
+
+### 落地页（`site/`）
+
+面向用户的宣传页。纯静态：一个 HTML + 一个 CSS + 一个 JS，**零外部请求**（不引 CDN、
+不引外部字体），深色主题，移动端适配。
+
+```bash
+node tools/site-assets.mjs          # 生成首屏截图素材（真实扩展 + 真实文章页 + 真实查词）
+node tools/panel-preview.mjs --site # 生成面板截图素材（WebP，与生产 CSS 同源）
+node tools/site-check.mjs           # 静态闸门：引用完整性 / 零外部资源 / SEO / 可读性 / 文案真实性
+node tools/site-preview.mjs         # 逐屏截图到 tools/.site-shots/，用来自查视觉效果
+```
+
+几个刻意的取舍：
+
+- **宣传图必须来自真实界面**。首屏那张是脚本启动真 Chrome、装载 `extension/dist`、打开一个
+  真实排版的英文文章页、**在扩展的隔离世界里造真实选区并派发 mouseup**，走完整查词管线后截下来的。
+  所以图上看到什么，产品里就是什么。截图前会把一条「已补全」的查词结果预置进扩展缓存，
+  避免拍下「补全中…」这种半成品状态。
+- **窄屏单独出图**。整图缩到 390px 宽时词卡会小到读不清，所以另出一张卡片特写，由 `<picture>` 切换。
+- **揭示动画是渐进增强**：默认完全可见，只有 JS 真跑起来才隐藏等待淡入 —— 脚本失败不会白屏。
+  这个坑真踩过：预览里拍到过整屏空白，才发现「把内容藏在 JS 后面」有多脆。
+- `tools/site-check.mjs` 已作为**第 8 套**接进回归（引用、SEO、图片尺寸、零外部资源、
+  无 `window.prompt`、无假链接、命令与包名一致等 62 项断言）。
 & $node tools/build-glossary.mjs                # 重建内置词表（需先跑 tools/fetch-cache.ps1）
 pwsh -File tools/install-to-chrome.ps1 -DryRun  # 策略安装前置校验
 ```

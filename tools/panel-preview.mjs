@@ -17,7 +17,7 @@
 //   源码比对，写在这里却不存在的类名会直接报错退出。
 
 import { spawn, spawnSync } from 'node:child_process'
-import { mkdirSync, rmSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, existsSync, readFileSync, writeFileSync, statSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -38,6 +38,17 @@ if (!existsSync(CHROME)) {
   console.log('跳过面板预览：本机没有 Chrome（' + CHROME + '）。')
   process.exit(0)
 }
+
+// ── --site：给落地页出宣传图 ────────────────────────────────────────────────
+// 与预览模式共用同一套 DOM 复刻 + 生产 CSS，所以宣传图与真实界面**零漂移**；
+// 直接让 Chrome 输出 WebP（CDP 支持 format:webp），省掉一次转码。
+const SITE_MODE = process.argv.includes('--site')
+const SITE_DIR = join(ROOT, 'site', 'assets')
+const SITE_SHOTS = [
+  { file: 'panel-study.webp', dom: () => header('抽卡') + studyPane({ revealed: true }) },
+  { file: 'panel-library.webp', dom: () => header('词汇库') + libraryPane() },
+  { file: 'panel-stats.webp', dom: () => header('统计') + statsPane() }
+]
 
 // ── 1. 用与线上完全相同的方式载入客户端模块，取出 CSS 与图标路径 ─────────────
 function loadClientModule() {
@@ -518,6 +529,46 @@ try {
   for (const [k, v] of Object.entries(set)) console.log('  ' + k.padEnd(12) + ' ' + (v ? v.w + '×' + v.h : '未找到'))
   check('令牌字段等宽且不溢出', set.tokenCode && set.tokenCode.w > 400, set.tokenCode ? set.tokenCode.w + 'px' : 'null')
   await screenshot(cdp, 'panel-settings.png')
+
+  // ── 落地页宣传图（--site）────────────────────────────────────────────────
+  // 用同一套 DOM 复刻 + 生产 CSS 出图，所以宣传图与真实界面零漂移。
+  // 直接让 Chrome 输出 WebP（CDP format:webp），避免再引一次转码步骤。
+  if (SITE_MODE) {
+    console.log('\n── 生成落地页宣传图（WebP） ──')
+    mkdirSync(SITE_DIR, { recursive: true })
+    const SITE_HEAD = SHARED_HEAD + `
+<style>
+  /* 宣传图不需要预览台那圈虚线框，宽度给足一点，留白更像真实界面 */
+  .site-frame { width: 780px; background: var(--dsw-alias-bg-base); }
+  .el-root { height: auto; }
+</style>`
+    for (const shot of SITE_SHOTS) {
+      const htmlName = shot.file.replace('.webp', '.html')
+      writeFileSync(join(SHOT_DIR, htmlName),
+        `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8" /><title>${shot.file}</title>${SITE_HEAD}</head>` +
+        `<body><div class="site-frame"><div class="el-root el-root-page">${shot.dom()}</div></div></body></html>`, 'utf8')
+      await cdp.send('Page.navigate', { url: 'file:///' + join(SHOT_DIR, htmlName).replace(/\\/g, '/') })
+      await sleep(500)
+      // 按**内容实际高度**裁剪：早先固定 900px 视口，结果图底部一大片空白
+      const sizeRes = await cdp.send('Runtime.evaluate', {
+        expression: `(() => { const r = document.querySelector('.site-frame').getBoundingClientRect(); return { w: Math.ceil(r.width), h: Math.ceil(r.height) } })()`,
+        returnByValue: true
+      })
+      const size = (sizeRes && sizeRes.result && sizeRes.result.value) || { w: 780, h: 600 }
+      // clip.scale=2 等价于 2 倍像素密度：宣传图在高分屏上不发虚
+      const capture = await cdp.send('Page.captureScreenshot', {
+        format: 'webp',
+        quality: 92,
+        captureBeyondViewport: true,
+        clip: { x: 0, y: 0, width: size.w, height: size.h, scale: 2 }
+      })
+      const out = join(SITE_DIR, shot.file)
+      writeFileSync(out, Buffer.from(capture.data, 'base64'))
+      const kb = Math.round(statSync(out).size / 1024)
+      console.log('  ' + shot.file.padEnd(22) + kb + ' KB  (' + size.w + '×' + size.h + ' @2x)')
+      check('宣传图已生成: ' + shot.file, kb > 5, kb + ' KB')
+    }
+  }
 
   console.log('\n截图目录：' + SHOT_DIR)
   cdp.close()

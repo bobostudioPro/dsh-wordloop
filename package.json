@@ -12,6 +12,9 @@
     "pack": "node tools/pack-plugin.mjs",
     "publish:plugin": "node tools/publish-plugin.mjs",
     "publish:plugin:stage": "node tools/publish-plugin.mjs --stage",
+    "site:assets": "node tools/site-assets.mjs",
+    "site:check": "node tools/site-check.mjs",
+    "site:preview": "node tools/site-preview.mjs",
     "prepublishOnly": "node tools/refuse-root-publish.mjs"
   },
   "engines": {

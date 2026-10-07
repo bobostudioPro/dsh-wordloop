@@ -32,3 +32,8 @@ tools/keys/*.pub.der
 Thumbs.db
 desktop.ini
 *.bak-*
+
+# 落地页预览截图与专用 Chrome profile（临时产物）
+tools/.site-shots/
+tools/.site-profile-*/
+tools/.site-preview-profile-*/

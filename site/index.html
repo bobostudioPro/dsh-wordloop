@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>dsh-wordloop — 划一下，就记住 | Chrome 划词翻译 + 抽卡背单词</title>
+<meta name="description" content="在任意网页划词即发音、翻译、一键收卡；回到 DeepSeek Harness 用 SM-2 抽卡把词记住。内置 5710 条 CET4/CET6 词表，离线可用，数据全部存在你自己机器上。" />
+<meta name="keywords" content="划词翻译,背单词,间隔重复,Anki 替代,Chrome 扩展,DeepSeek Harness,DSH 插件,英语学习,CET4,CET6,SM-2" />
+<meta name="theme-color" content="#0a0b10" />
+<link rel="canonical" href="https://bobostudio.github.io/dsh-wordloop/" />
+
+<!-- 社交预览 -->
+<meta property="og:type" content="website" />
+<meta property="og:title" content="dsh-wordloop — 划一下，就记住" />
+<meta property="og:description" content="划词即发音翻译、一键收卡；回到 DSH 用抽卡把词真正背下来。数据留在本机。" />
+<meta property="og:image" content="assets/hero-overlay.webp" />
+<meta property="og:url" content="https://bobostudio.github.io/dsh-wordloop/" />
+<meta name="twitter:card" content="summary_large_image" />
+
+<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="style.css" />
+<!-- 滚动揭示动画是渐进增强：先给 <html> 打上 js 标记，CSS 里只有 .js 才隐藏元素。
+     这样脚本被拦、执行失败或用户禁用 JS 时，页面**完整可见**而不是白屏。 -->
+<script>document.documentElement.classList.add('js')</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "dsh-wordloop",
+  "applicationCategory": "EducationalApplication",
+  "operatingSystem": "Chrome 116+, Edge 116+, DeepSeek Harness",
+  "description": "划词即发音翻译、一键收卡、SM-2 抽卡复习与统计看板：Chrome 扩展 + DeepSeek Harness 宿主双向同步的英语学习插件。",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+  "url": "https://github.com/bobostudio/dsh-wordloop"
+}
+</script>
+</head>
+<body>
+
+<!-- ── 导航 ───────────────────────────────────────────────────────────── -->
+<header class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M20 17v5H6.5a2.5 2.5 0 0 1 0-5"/></svg>
+      </span>
+      <span class="brand-name">dsh-wordloop</span>
+    </a>
+    <nav class="nav-links" aria-label="页面导航">
+      <a href="#how">怎么用</a>
+      <a href="#review">抽卡</a>
+      <a href="#data">数据</a>
+      <a href="#install">安装</a>
+      <a href="#faq">常见问题</a>
+    </nav>
+    <a class="btn btn-ghost nav-cta" href="https://github.com/bobostudio/dsh-wordloop" rel="noopener">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7 0-.7 0-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.9 4.9 19 5.2 19 5.2c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3z"/></svg>
+      GitHub
+    </a>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ── 首屏 ───────────────────────────────────────────────────────────── -->
+<section class="hero">
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="dot"></span> Chrome 扩展 + DeepSeek Harness 插件</p>
+      <h1>划一下，<br />就记住。</h1>
+      <p class="lede">
+        在任意网页划词，立刻得到音标、美/英发音、中文释义与例句，顺手一键收进卡库；
+        回到 DSH 用抽卡把词真正背下来。卡片、进度、统计都存在<strong>你自己机器上</strong>。
+      </p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#install">安装插件</a>
+        <a class="btn btn-ghost" href="#how">看它怎么工作</a>
+      </div>
+      <div class="cmd" role="group" aria-label="安装命令">
+        <code id="install-cmd">dsh plugin --profile desktop <wbr />add dsh-wordloop</code>
+        <button class="copy" type="button" data-copy="#install-cmd" aria-label="复制安装命令">复制</button>
+      </div>
+      <ul class="chips">
+        <li>内置 5710 条 CET4/CET6 词表</li>
+        <li>断网也能查词复习</li>
+        <li>零第三方依赖</li>
+        <li>不经过任何外部服务器</li>
+      </ul>
+    </div>
+
+    <figure class="hero-shot">
+      <div class="browser">
+        <div class="browser-bar">
+          <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="url">medium.com/why-spaced-repetition-works</span>
+        </div>
+        <!-- 窄屏切到卡片特写：整图缩到 390px 宽时词卡会小到读不清 -->
+        <picture>
+          <source media="(max-width: 700px)" srcset="assets/hero-card.webp" />
+          <img src="assets/hero-overlay.webp" width="1120" height="760" alt="在英文文章里划选单词 subtle，弹出词卡显示音标、美英发音、CET6 标签、中英释义、例句与收卡按钮" />
+        </picture>
+      </div>
+      <figcaption class="shot-caption">真实截图：划选 <b>subtle</b> 后 1ms 出卡（内置词表命中）</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ── 三步 ───────────────────────────────────────────────────────────── -->
+<section class="section" id="how">
+  <div class="wrap">
+    <h2 class="h2 reveal">三步，闭上环</h2>
+    <p class="sub reveal">从「遇到一个词」到「记住它」，中间不需要切窗口、也不需要手工制卡。</p>
+    <ol class="steps">
+      <li class="reveal">
+        <span class="step-n">1</span>
+        <h3>划一下</h3>
+        <p>选中单词或整句，词卡就地弹出：音标、美/英发音、中文释义、英文释义、例句；整句还能出语境翻译。</p>
+      </li>
+      <li class="reveal">
+        <span class="step-n">2</span>
+        <h3>收进卡库</h3>
+        <p>点「＋ 收卡」即可，重复收同一个词是更新而不是新增。输入框、可编辑区域与黑名单域名不会打扰你。</p>
+      </li>
+      <li class="reveal">
+        <span class="step-n">3</span>
+        <h3>抽卡记住</h3>
+        <p>回到 DSH 打开「英语学习 → 抽卡」，按间隔重复把词过一遍：四档评分、键盘操作、下次间隔预测。</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ── 抽卡复习 ───────────────────────────────────────────────────────── -->
+<section class="section" id="review">
+  <div class="wrap feature">
+    <div class="feature-copy reveal">
+      <h2 class="h2">把「看过」变成「记住」</h2>
+      <p class="sub">
+        调度是 SM-2 简化版：新卡先走「1 分钟 → 10 分钟」学习步，毕业后按 1 天、
+        再按 ease 增长；评「重来」进重学并把间隔减半。按钮上直接写着下次什么时候再见。
+      </p>
+      <ul class="ticks">
+        <li><b>四档评分</b>：重来 / 困难 / 良好 / 简单，颜色编码一眼分辨</li>
+        <li><b>键盘流</b>：<kbd>空格</kbd> 看答案、<kbd>1</kbd>–<kbd>4</kbd> 评分、<kbd>←</kbd> <kbd>→</kbd> 翻卡</li>
+        <li><b>撤销评分</b>：<kbd>U</kbd> 真的把间隔重复状态写回评分前，不是只改界面</li>
+        <li><b>四种模式</b>：翻卡看词猜义 / 听音辨词 / 完形填空 / 四选一</li>
+        <li><b>动效克制</b>：系统开启「减少动态效果」时动画自动关闭</li>
+      </ul>
+    </div>
+    <figure class="shot reveal">
+      <img src="assets/panel-study.webp" width="780" height="531" alt="DSH 面板的抽卡页：单词 celebrate、音标、释义、例句，下方是四个彩色评分按钮并标注下次间隔" loading="lazy" />
+    </figure>
+  </div>
+</section>
+
+<!-- ── 词汇库 / 统计（可切换） ─────────────────────────────────────────── -->
+<section class="section">
+  <div class="wrap">
+    <h2 class="h2 reveal">词库和进度，一眼看得见</h2>
+    <p class="sub reveal">收进来的词不会变成黑洞：可搜索、可改标签、可导出；学习曲线与薄弱词也一目了然。</p>
+
+    <div class="tabs reveal">
+      <div class="tablist" role="tablist" aria-label="面板功能切换">
+        <button role="tab" id="tab-lib" aria-controls="panel-lib" aria-selected="true" class="on">词汇库</button>
+        <button role="tab" id="tab-stats" aria-controls="panel-stats" aria-selected="false">统计看板</button>
+      </div>
+      <div class="tabpanels">
+        <div role="tabpanel" id="panel-lib" aria-labelledby="tab-lib" class="tabpanel on">
+          <img src="assets/panel-library.webp" width="780" height="795" alt="词汇库页面：搜索与状态筛选、卡片列表展示单词、音标、标签、释义与复习状态" loading="lazy" />
+          <p class="caption">搜索 / 按状态筛选 / 改标签 / 删除 / 批量导入 / 导出 JSON 与 Markdown。</p>
+        </div>
+        <div role="tabpanel" id="panel-stats" aria-labelledby="tab-stats" class="tabpanel" hidden>
+          <img src="assets/panel-stats.webp" width="780" height="823" alt="统计看板：今日复习与新卡、连续天数、正确率、近 30 天复习量柱状图、学习热力图与最需要复练的词" loading="lazy" />
+          <p class="caption">今日与累计、连续天数、正确率、近 30 天复习量、学习热力图、最需要复练的词。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── 数据与同步 ─────────────────────────────────────────────────────── -->
+<section class="section" id="data">
+  <div class="wrap">
+    <h2 class="h2 reveal">两边同步，本机中转</h2>
+    <p class="sub reveal">浏览器扩展与 DSH 各自保留一份数据，通过本机回环同步 —— 不经过任何第三方服务器。</p>
+
+    <div class="flow reveal" aria-hidden="true">
+      <div class="node"><b>Chrome 扩展</b><span>划词 · 收卡 · 复习</span></div>
+      <div class="link"><i></i><em>127.0.0.1</em></div>
+      <div class="node"><b>DeepSeek Harness</b><span>词库权威副本 · 统计 · 面板</span></div>
+    </div>
+
+    <div class="grid3">
+      <div class="card reveal">
+        <h3>离线也不丢</h3>
+        <p>序号游标 + 逐记录 last-write-wins + 删除墓碑；任一端离线，重新连上自动补齐。</p>
+      </div>
+      <div class="card reveal">
+        <h3>数据在你手里</h3>
+        <p>卡库、复习记录与令牌都在本机数据目录（<code>english-learning/data</code>），随时可导出、可备份。</p>
+      </div>
+      <div class="card reveal">
+        <h3>联网是可选增强</h3>
+        <p>查词先走内置词表（毫秒级），联网词典与宿主模型只用来做补充。只有你显式开启「第三方整句翻译兜底」时，整句才会发往外部。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── 安装 ───────────────────────────────────────────────────────────── -->
+<section class="section" id="install">
+  <div class="wrap">
+    <h2 class="h2 reveal">两步装上</h2>
+    <p class="sub reveal">插件本体装在 DeepSeek Harness 里；划词扩展装在浏览器里。两边各自可用，配对后开始同步。</p>
+
+    <div class="install-grid">
+      <article class="install reveal">
+        <span class="install-step">① DSH 插件</span>
+        <h3>一条命令</h3>
+        <div class="cmd">
+          <!-- <wbr> 给一个能接受的折行点：窄卡片里断在参数之间（而不是把 dsh-wordloop 劈开），
+               且 textContent 不变 —— 复制出来仍是完整的一行命令。 -->
+          <code id="cmd-1">dsh plugin --profile desktop <wbr />add dsh-wordloop</code>
+          <button class="copy" type="button" data-copy="#cmd-1" aria-label="复制命令">复制</button>
+        </div>
+        <p class="note">也可以在 DSH 的「设置 → 插件市场 / 添加插件」里搜索 <b>dsh-wordloop</b>。装好后重启 DSH，左侧栏会出现「英语学习」。</p>
+      </article>
+
+      <article class="install reveal">
+        <span class="install-step">② Chrome 扩展</span>
+        <h3>面板里一键引导</h3>
+        <p>打开面板「英语学习 → 设置与安装」，按里面的步骤加载扩展（Chrome 116+ / Edge 116+，MV3）。</p>
+        <p class="note">扩展源码与构建脚本都在仓库的 <code>extension/</code>，想自己构建也可以：<code>node tools/build-extension.mjs --zip --crx</code>。</p>
+      </article>
+
+      <article class="install reveal">
+        <span class="install-step">③ 配对</span>
+        <h3>粘贴一次令牌</h3>
+        <p>从面板复制<b>配对令牌</b>，粘到扩展的「设置 → 连接 DeepSeek Harness」，点「保存并测试」。</p>
+        <p class="note">令牌只用于本机 <code>127.0.0.1</code>，不会发往任何外部服务。</p>
+      </article>
+    </div>
+
+    <div class="popup-note reveal">
+      <img src="assets/popup.png" width="600" height="1140" alt="扩展弹窗：DSH 连接状态、待复习数量、今日进度条、复习模式切换与同步按钮" loading="lazy" />
+      <div>
+        <h3>扩展弹窗就是你的仪表盘</h3>
+        <p>待复习数量、今日进度、连续天数、正确率、复习模式切换与手动同步，点开就有。</p>
+        <p class="note">不装 DSH 也能用：划词、发音、查内置词表、收卡、抽卡复习与本地统计全都可用，只是不与 DSH 同步。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FAQ ────────────────────────────────────────────────────────────── -->
+<section class="section" id="faq">
+  <div class="wrap">
+    <h2 class="h2 reveal">常见问题</h2>
+    <div class="faq reveal">
+      <details>
+        <summary>一定要装 DeepSeek Harness 吗？</summary>
+        <p>不必。扩展可以单机使用：划词、发音、查内置 CET4/CET6 词表、收卡、抽卡复习与本地统计都可用。装上 DSH 之后才会获得词库权威副本、跨端同步与面板统计。</p>
+      </details>
+      <details>
+        <summary>我的数据存在哪里？会不会上传？</summary>
+        <p>都在你自己机器上。DSH 侧在数据目录 <code>english-learning/data</code>；扩展侧有 IndexedDB 副本。查词默认走本地词表，联网词典与宿主模型只用来补充；只有你显式开启「第三方整句翻译兜底」时，整句才会发往外部翻译服务。</p>
+      </details>
+      <details>
+        <summary>收费吗？</summary>
+        <p>核心功能永久免费：划词取词、发音、本地词表查词、收卡、SM-2 抽卡复习、本地统计、单机使用。AI 补卡、导出增强、高级统计等属于 Pro；托管模型与多设备云同步属于 Cloud。免费层不会因为付费墙而缩水。</p>
+      </details>
+      <details>
+        <summary>和 Anki 有什么区别？</summary>
+        <p>你不需要离开正在读的页面，也不用手工制卡。划词即收卡，回到 DSH 就是一个排好序的队列；间隔重复的调度与 Anki 同类（SM-2 简化版），但卡片是「顺手攒下来的」而不是「专门做的」。</p>
+      </details>
+      <details>
+        <summary>支持 Edge 吗？会不会拖慢网页？</summary>
+        <p>支持 Edge（同为 Chromium 116+ 的 MV3）。扩展只有一个 content script，浮层用 closed shadow DOM 与页面样式完全隔离，不注入任何外部资源；查词结果按 TTL 缓存，命中本地词表时通常几毫秒返回。</p>
+      </details>
+      <details>
+        <summary>为什么词表里的释义有时候没有例句？</summary>
+        <p>内置词表提供中文释义；英文释义与例句来自联网词典或宿主模型的补全，本机直连不畅时会退回「本地词表」，这时卡片上会标注来源与耗时（例如「本地词表 · 25ms」）。</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ── 结尾 CTA ───────────────────────────────────────────────────────── -->
+<section class="section cta-band">
+  <div class="wrap cta-inner reveal">
+    <h2>今天划的第一个词，明天还记得。</h2>
+    <div class="hero-cta center">
+      <a class="btn btn-primary" href="#install">安装 dsh-wordloop</a>
+      <a class="btn btn-ghost" href="https://github.com/bobostudio/dsh-wordloop" rel="noopener">看源码</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div>
+      <p class="footer-brand">dsh-wordloop</p>
+      <p class="tiny">划词即发音翻译 · 一键收卡 · SM-2 抽卡复习 · 统计看板</p>
+    </div>
+    <nav class="footer-links" aria-label="相关链接">
+      <a href="https://github.com/bobostudio/dsh-wordloop" rel="noopener">GitHub 仓库</a>
+      <a href="https://www.npmjs.com/package/dsh-wordloop" rel="noopener">npm 包</a>
+      <a href="https://github.com/bobostudio/dsh-wordloop/issues" rel="noopener">问题反馈</a>
+    </nav>
+    <p class="tiny footer-license">免费功能可永久用于个人学习；Pro / Cloud 需许可证。详见仓库 LICENSE。</p>
+  </div>
+</footer>
+
+<script src="main.js" defer></script>
+</body>
+</html>

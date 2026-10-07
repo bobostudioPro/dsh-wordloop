@@ -1,0 +1,43 @@
+name: Pages
+
+# 落地页（site/）自动发布到 GitHub Pages。
+#   · 只在 site/ 或本工作流变化时触发 —— 改插件代码不必重发站点
+#   · 站点是纯静态、零外部请求，直接上传目录即可，无需构建步骤
+#   · 用 actions/deploy-pages（而不是从分支目录发布），这样仓库里可以保持
+#     site/ 的整洁（docs/ 目录另有用途，不能被 Pages 抢走）
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # 静态闸门：引用完整性、零外部资源、图片尺寸、SEO、可读性、文案真实性
+      - name: 落地页检查
+        run: node tools/site-check.mjs
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
