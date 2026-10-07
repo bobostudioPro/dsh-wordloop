@@ -17,6 +17,10 @@
     "site:preview": "node tools/site-preview.mjs",
     "site:serve": "node tools/serve-site.mjs",
     "site:deploy": "npx --yes wrangler@latest pages deploy --commit-dirty=true",
+    "video:assets": "node video/prepare-assets.mjs",
+    "video:audio": "node video/build.mjs --only-audio",
+    "video:build": "node video/build.mjs",
+    "video:preview": "node video/render-frames.mjs --only",
     "prepublishOnly": "node tools/refuse-root-publish.mjs"
   },
   "engines": {

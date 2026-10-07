@@ -190,6 +190,16 @@ h1 {
 .h2 { font-size: clamp(26px, 3.2vw, 38px); line-height: 1.2; letter-spacing: -.025em; font-weight: 750; margin: 0 0 14px; }
 .sub { color: var(--text-2); max-width: 62ch; margin: 0 0 40px; font-size: 16.5px; }
 
+/* ── 宣传片 ───────────────────────────────────────────────────────────── */
+.promo-section { padding-top: 8px; }
+.promo {
+  margin: 0; border: 1px solid var(--border-2); border-radius: var(--radius);
+  overflow: hidden; background: #000;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
+}
+.promo video { display: block; width: 100%; height: auto; }
+.promo-section .caption { text-align: center; margin-top: 16px; padding: 0; border: none; }
+
 /* ── 三步 ─────────────────────────────────────────────────────────────── */
 .steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: s; }
 @media (max-width: 860px) { .steps { grid-template-columns: 1fr; } }

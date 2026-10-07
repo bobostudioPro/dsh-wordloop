@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>dsh-wordloop — 宣传片舞台</title>
+<link rel="stylesheet" href="stage.css" />
+</head>
+<body>
+<!--
+  宣传片「舞台」：1920×1080 的确定性画面。
+
+  设计原则（与 Remotion 那类工具同思路，但不引任何依赖）：
+    · 画面里**没有任何 CSS 过渡/动画** —— 每一帧的样式都由 seek(t) 现算，
+      所以第 137 帧永远是同一张图，重渲染不会抖动。
+    · 时间线来自 timeline.json（与音频脚本共用），改时间只改那一份。
+    · 素材都是真实界面截下来的图层（video/assets 由 prepare-assets.mjs 生成）。
+-->
+<div id="stage">
+
+  <div class="bg">
+    <div class="bg-glow" id="bgGlow"></div>
+    <div class="bg-grid"></div>
+    <div class="bg-vignette"></div>
+    <canvas id="particles" width="1920" height="1080"></canvas>
+  </div>
+
+  <!-- ── 01 划一下 ───────────────────────────────────────────────────── -->
+  <section class="scene" id="hook">
+    <div class="copy copy-left">
+      <p class="kicker" id="hk-kicker">在任意网页</p>
+      <h1 class="mega" id="hk-title">划一下</h1>
+      <p class="sub" id="hk-sub">音标 · 美/英发音 · 中英释义 · 例句</p>
+    </div>
+    <div class="browser" id="hk-frame">
+      <div class="browser-bar">
+        <span class="lights"><i></i><i></i><i></i></span>
+        <span class="url">medium.com/why-spaced-repetition-works</span>
+      </div>
+      <div class="browser-body">
+        <!-- zoom 层：推镜时文章、高亮、词卡一起放大，相对位置保持不变 -->
+        <div class="zoom" id="hk-zoom">
+          <img class="article" src="/video/assets/article.png" alt="" />
+          <div class="hl" id="hk-hl"></div>
+          <img class="card" id="hk-card" src="/video/assets/card.png" alt="" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 02 词卡与收卡 ───────────────────────────────────────────────── -->
+  <section class="scene" id="card">
+    <div class="copy copy-left">
+      <h2 class="big" id="cd-title">顺手收进卡库</h2>
+      <p class="sub" id="cd-sub">重复收同一个词是更新，不是新增</p>
+    </div>
+    <div class="card-stage">
+      <img class="card card-big" id="cd-card" src="/video/assets/card.png" alt="" />
+      <div class="callout" id="cd-c1"><span>音标 + 美/英发音</span></div>
+      <div class="callout" id="cd-c2"><span>中文 + 英文释义</span></div>
+      <div class="callout" id="cd-c3"><span>例句与翻译</span></div>
+      <div class="callout" id="cd-c4"><span>CET6 标记</span></div>
+      <div class="chip-bank" id="cd-bank">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M20 17v5H6.5a2.5 2.5 0 0 1 0-5"/></svg>
+        <b id="cd-count">0</b><span>张卡</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 03 抽卡复习 ─────────────────────────────────────────────────── -->
+  <section class="scene" id="review">
+    <div class="copy copy-left">
+      <h2 class="big" id="rv-title">回到 DSH，抽卡复习</h2>
+      <p class="sub" id="rv-sub">SM-2 简化调度：1 分钟 → 10 分钟 → 1 天 → 按 ease 增长</p>
+      <div class="keys" id="rv-keys"><kbd>空格</kbd><span>看答案</span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><span>评分</span></div>
+    </div>
+    <div class="panel-wrap" id="rv-wrap">
+      <img class="panel" src="/docs/assets/panel-study.webp" alt="" />
+      <!-- 白底遮罩盖住截图自带的评分按钮行（像素量得其在面板 CSS y≈470 处），
+           那一排由我自己的图例承担：这样「四档依次点亮」可控，也不会出现上下两排一样的按钮。 -->
+      <div class="panel-cover"></div>
+      <div class="panel-mask" id="rv-mask"></div>
+      <div class="grades" id="rv-grades">
+        <span class="grade g-red" data-i="0">重来<b>1 分</b></span>
+        <span class="grade g-amber" data-i="1">困难<b>10 分</b></span>
+        <span class="grade g-blue" data-i="2">良好<b>1 天</b></span>
+        <span class="grade g-green" data-i="3">简单<b>4 天</b></span>
+      </div>
+      <div class="cursor" id="rv-cursor"></div>
+      <div class="float-tag" id="rv-tag">下次：1 天后</div>
+    </div>
+  </section>
+
+  <!-- ── 04 统计 ─────────────────────────────────────────────────────── -->
+  <section class="scene" id="stats">
+    <div class="copy copy-left">
+      <h2 class="big" id="st-title">看得见的进步</h2>
+      <p class="sub" id="st-sub">连续天数 · 正确率 · 30 天复习量 · 学习热力图</p>
+      <div class="stat-row" id="st-row">
+        <div class="stat"><b id="st-n1">0</b><span>今日复习</span></div>
+        <div class="stat"><b id="st-n2">0</b><span>连续天数</span></div>
+        <div class="stat"><b id="st-n3">0%</b><span>正确率</span></div>
+      </div>
+    </div>
+    <div class="panel-wrap tall" id="st-wrap">
+      <img class="panel" src="/docs/assets/panel-stats.webp" alt="" />
+      <div class="panel-mask" id="st-mask"></div>
+      <div class="heat" id="st-heat"></div>
+    </div>
+  </section>
+
+  <!-- ── 05 数据不出本机 ─────────────────────────────────────────────── -->
+  <section class="scene" id="local">
+    <div class="copy copy-center">
+      <h2 class="big" id="lo-title">数据不出本机</h2>
+      <p class="sub center" id="lo-sub">浏览器扩展与 DSH 各自留一份数据，通过本机回环同步</p>
+    </div>
+    <div class="flow" id="lo-flow">
+      <div class="node" id="lo-a"><b>Chrome 扩展</b><span>划词 · 收卡 · 复习</span></div>
+      <div class="link"><i></i><em>127.0.0.1</em><u id="lo-dot"></u></div>
+      <div class="node" id="lo-b"><b>DeepSeek Harness</b><span>词库权威副本 · 统计</span></div>
+    </div>
+    <div class="chips-c" id="lo-chips">
+      <span>内置 5710 条 CET4/CET6</span><span>断网可用</span><span>零第三方依赖</span><span>不经过任何外部服务器</span>
+    </div>
+  </section>
+
+  <!-- ── 06 安装 ─────────────────────────────────────────────────────── -->
+  <section class="scene" id="install">
+    <div class="copy copy-center">
+      <h2 class="big" id="in-title">一行命令装好</h2>
+      <p class="sub center" id="in-sub">装进 DeepSeek Harness；划词扩展在面板里按引导加载</p>
+    </div>
+    <div class="term" id="in-term">
+      <div class="term-bar"><span class="lights"><i></i><i></i><i></i></span><span class="term-title">PowerShell</span></div>
+      <div class="term-body">
+        <span class="prompt">PS&gt;</span>
+        <code id="in-code"></code><span class="caret" id="in-caret"></span>
+      </div>
+      <div class="term-foot" id="in-foot">
+        <span class="ok" id="in-ok">已复制</span>
+        <span class="dim">装好后重启 DSH，左侧栏出现「英语学习」</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 07 品牌收尾 ─────────────────────────────────────────────────── -->
+  <section class="scene" id="outro">
+    <div class="outro-inner">
+      <div class="logo-lockup" id="ot-logo">
+        <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M20 17v5H6.5a2.5 2.5 0 0 1 0-5"/></svg></span>
+        <span class="name">dsh-wordloop</span>
+      </div>
+      <h2 class="outro-line" id="ot-line">划一下，就记住。</h2>
+      <div class="outro-meta" id="ot-meta">
+        <span>dsh-wordloop.pages.dev</span><span class="dot">·</span><span>npm i dsh-wordloop</span>
+      </div>
+    </div>
+    <div class="outro-glow" id="ot-glow"></div>
+  </section>
+
+  <div class="corner-brand" id="cornerBrand">
+    <span class="mark-sm"></span><span>dsh-wordloop</span>
+  </div>
+</div>
+
+<script src="stage.js"></script>
+</body>
+</html>

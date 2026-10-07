@@ -28,7 +28,8 @@
 | `extension/` | Chrome MV3 扩展源码；`extension/dist/` 是 Chrome 实际加载的目录 |
 | `dsh-plugin/` | DSH 常驻插件（宿主 `lib/index.js` + 面板 `client/client.js`） |
 | `data/` | 卡库权威存储（`state.json` + `cards/*.json` + `events.jsonl`） |
-| `docs/` | 落地页（GitHub Pages 发布目录，含真实界面截图素材） |
+| `docs/` | 落地页（Cloudflare Pages 发布目录，含真实界面截图与宣传片） |
+| `video/` | 宣传片源码：确定性舞台 + 逐帧渲染 + 公式合成音频 |
 | `tools/` | 构建、词表生成、安装脚本、测试与 E2E |
 | `dsh-plugin/data-format.md` | **两端共享的数据契约**（改字段必须同步改两端 + 本文档） |
 
@@ -348,7 +349,46 @@ npm run site:deploy                 # 发布（Cloudflare Pages）
 - **揭示动画是渐进增强**：默认完全可见，只有 JS 真跑起来才隐藏等待淡入 —— 脚本失败不会白屏。
   这个坑真踩过：预览里拍到过整屏空白，才发现「把内容藏在 JS 后面」有多脆。
 - `tools/site-check.mjs` 已作为**第 8 套**接进回归（引用、SEO、图片尺寸、零外部资源、
-  无 `window.prompt`、无假链接、命令与包名一致等 62 项断言）。
+  无 `window.prompt`、无假链接、命令与包名一致、宣传片完整性等 81 项断言）。
+
+### 宣传片（`video/`）
+
+38 秒、1920×1080、30fps 的产品片，成片见 https://dsh-wordloop.pages.dev/ 首屏下方。
+整条链路是「**AI 写代码 → 画出画面 → 安排时间 → 配上声音 → 导出视频**」，
+但比常见的"录屏"路子多做了一件关键的事：**每一帧都由代码算出来**。
+
+```bash
+npm run video:assets                    # ① 素材：真 Chrome + 真扩展 → 干净文章页 + 透明词卡
+npm run video:audio                     # ⑤ 只重做音频
+npm run video:build                     # 全链路：素材 → 音频 → 渲染 → 混流 → 校验 → 同步到落地页
+npm run video:preview -- --only 2.6,15.4   # 只出几个关键帧看构图（改画面时的主要手段）
+```
+
+| 文件 | 作用 |
+| --- | --- |
+| `video/timeline.json` | **画面与音频共用的唯一时间线**（幕、时长、音效提示点） |
+| `video/index.html` + `stage.css` + `stage.js` | 确定性舞台：`seek(t)` 现算每一帧的样式 |
+| `video/render-frames.mjs` | 逐帧 seek → 截图 → **管道直喂 ffmpeg**（1152 帧不落盘） |
+| `video/prepare-assets.mjs` + `matte.py` | 把真实界面拆成可编排图层（含**双背景抠图**出透明词卡） |
+| `video/audio.py` | 96 BPM 配乐 + 15 种音效，全部由公式合成，不采样任何现成音频 |
+
+几个值得记下的取舍：
+
+- **不用 CSS 过渡/动画**。录制要能随机访问任意时刻（先出关键帧审构图，再整片渲染），
+  而 CSS 动画是"播放"语义、做不到跳帧。所以动效一律由 `t` 现算：第 137 帧永远同一张图。
+- **词卡是抠出来的**，不是贴一张整页截图。`setDefaultBackgroundColorOverride` 在
+  `captureBeyondViewport` 下不保证输出 alpha（实测得到 RGB），所以改用**双背景法**：
+  黑底、白底各截一次，逐像素解 `a = 1-(B-A)/255`、`C = A/a` —— 连 box-shadow 的
+  半透明投影都能正确还原，叠在深色底上不会出现灰边。
+- **评分那排按钮自己画**。面板截图里自带的评分行用白底遮住（像素量得其在面板 CSS y≈470 处），
+  换成我能精确编排的图例 —— 否则"四档依次点亮"只能是截图里的死像素。
+- **统计数字与截图对齐**（18 / 6 天 / 86%）。左右对不上的细节，观众未必说得出，但会觉得"假"。
+- **音频做了分段 RMS 检查**。我听不到成品，所以用数据确认全片有声、无静音段
+  （10 段全部 −17～−23 dBFS），并归一化到 RMS ≈ −18 dBFS。
+- **每帧 seek 后等两次 `requestAnimationFrame` 再截图**。少这一次等待会偶发拍到上一帧
+  —— 渲染视频最典型的"鬼影"bug。
+
+```bash
 & $node tools/build-glossary.mjs                # 重建内置词表（需先跑 tools/fetch-cache.ps1）
 pwsh -File tools/install-to-chrome.ps1 -DryRun  # 策略安装前置校验
 ```

@@ -37,6 +37,24 @@ for (const f of ['hero-overlay.webp', 'hero-card.webp', 'panel-study.webp', 'pan
   check('存在: assets/' + f, existsSync(p) && statSync(p).size > 2000, existsSync(p) ? Math.round(statSync(p).size / 1024) + ' KB' : '缺失')
 }
 
+// ── 宣传片 ─────────────────────────────────────────────────────────────────
+section('宣传片')
+{
+  const video = join(SITE, 'assets', 'dsh-wordloop-promo.mp4')
+  const poster = join(SITE, 'assets', 'promo-poster.webp')
+  check('成片存在', existsSync(video), existsSync(video) ? (Math.round(statSync(video).size / 1024 / 1024 * 10) / 10) + ' MB' : '缺失')
+  check('成片体积在托管限制内（< 25MB）', existsSync(video) && statSync(video).size < 25 * 1024 * 1024)
+  check('封面存在（WebP）', existsSync(poster), existsSync(poster) ? Math.round(statSync(poster).size / 1024) + ' KB' : '缺失')
+  const vTag = (html.match(/<video\b[^>]*>[\s\S]*?<\/video>/) || [])[0] || ''
+  check('页面内嵌了 video', vTag.length > 0)
+  check('video 有 controls（可播放/暂停）', /controls/.test(vTag))
+  check('video 有 poster', /poster="assets\/promo-poster\.webp"/.test(vTag))
+  check('video preload=none（首屏不为视频付流量）', /preload="none"/.test(vTag))
+  check('video 声明了尺寸（防布局跳动）', /width="1920"/.test(vTag) && /height="1080"/.test(vTag))
+  check('video 有 mp4 源', /type="video\/mp4"/.test(vTag))
+  check('video 有降级下载链接', /<a [^>]*href="assets\/dsh-wordloop-promo\.mp4"/.test(vTag))
+}
+
 // ── 2. 引用完整性 ──────────────────────────────────────────────────────────
 section('引用完整性')
 const refs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1])

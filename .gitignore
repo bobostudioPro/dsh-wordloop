@@ -39,3 +39,11 @@ tools/.site-profile-*/
 tools/.site-preview-profile-*/
 tools/.site-shots-live/
 tools/commit-msg-*.txt
+
+# 宣传片：渲染产物与临时文件（一分钟就能重跑出来，不必入库）
+video/out/
+video/.render-profile-*/
+video/.prep-profile-*/
+video/assets/card-black.png
+video/assets/card-white.png
+video/assets/_check-*.png

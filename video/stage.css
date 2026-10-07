@@ -1,0 +1,239 @@
+/* dsh-wordloop 宣传片 — 舞台样式
+   与落地页同一套视觉语言：深色底 #0a0b10、靛蓝→紫渐变、克制的留白。
+   这里**不写任何 transition / animation** —— 动效全部由 stage.js 按帧计算。 */
+
+:root {
+  --bg: #0a0b10;
+  --text: #eef1f7;
+  --text-2: #a8b0c0;
+  --text-3: #737c8d;
+  --brand: #6d84f0;
+  --brand-2: #9d7bf0;
+  --ok: #46d39a;
+  --amber: #e0a33c;
+  --red: #e2665f;
+  --font: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+  --mono: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+body { font-family: var(--font); color: var(--text); -webkit-font-smoothing: antialiased; }
+
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+
+/* ── 背景层 ───────────────────────────────────────────────────────────── */
+.bg { position: absolute; inset: 0; }
+.bg-glow {
+  position: absolute; width: 1500px; height: 1500px; border-radius: 50%; filter: blur(10px);
+  background: radial-gradient(circle, rgba(109,132,240,.22) 0%, rgba(157,123,240,.10) 42%, transparent 68%);
+}
+.bg-grid {
+  position: absolute; inset: 0; opacity: .16;
+  background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+  background-size: 96px 96px;
+}
+.bg-vignette {
+  position: absolute; inset: 0;
+  background: radial-gradient(78% 78% at 50% 46%, transparent 42%, rgba(0,0,0,.62) 100%);
+}
+#particles { position: absolute; inset: 0; }
+
+/* ── 场景通用 ─────────────────────────────────────────────────────────── */
+.scene { position: absolute; inset: 0; display: none; }
+.scene.on { display: block; }
+
+.copy { position: absolute; z-index: 6; }
+.copy-left { left: 118px; top: 50%; transform: translateY(-50%); width: 680px; }
+.copy-center { left: 0; right: 0; top: 118px; text-align: center; padding: 0 200px; }
+.sub.center { margin: 0 auto; }
+
+.kicker {
+  font-size: 22px; letter-spacing: .22em; text-transform: uppercase; color: var(--brand);
+  font-weight: 700; margin-bottom: 22px;
+}
+.mega { font-size: 132px; line-height: 1.02; letter-spacing: -.04em; font-weight: 800; }
+.mega span { display: inline-block; }
+.big { font-size: 74px; line-height: 1.12; letter-spacing: -.03em; font-weight: 780; }
+.sub { font-size: 27px; line-height: 1.6; color: var(--text-2); margin-top: 26px; max-width: 620px; }
+
+/* ── 01 划一下 ────────────────────────────────────────────────────────── */
+.browser {
+  position: absolute; right: 96px; top: 176px; width: 1010px;
+  border-radius: 18px; overflow: hidden; border: 1px solid rgba(255,255,255,.14);
+  background: #0e1017; box-shadow: 0 50px 110px rgba(0,0,0,.6);
+}
+.browser-bar {
+  display: flex; align-items: center; gap: 14px; padding: 13px 18px;
+  background: #12141c; border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.lights { display: flex; gap: 7px; }
+.lights i { width: 11px; height: 11px; border-radius: 50%; background: #2f3444; display: block; }
+.browser-bar .url {
+  font-family: var(--mono); font-size: 14px; color: var(--text-3);
+  background: #0b0d13; border: 1px solid rgba(255,255,255,.08); border-radius: 7px; padding: 4px 12px;
+}
+.browser-body { position: relative; height: 640px; overflow: hidden; }
+/* 推镜层：transform-origin 由 stage.js 按目标词位置设置 */
+.zoom { position: absolute; inset: 0; will-change: transform; }
+.browser-body .article { width: 100%; display: block; }
+.hl {
+  position: absolute; border-radius: 3px; background: rgba(76,99,210,.42);
+  box-shadow: 0 0 0 1px rgba(76,99,210,.5) inset;
+}
+.browser-body .card { position: absolute; width: 410px; transform-origin: 50% 100%; }
+
+/* ── 02 词卡 ──────────────────────────────────────────────────────────── */
+.card-stage { position: absolute; left: 812px; top: 92px; width: 1010px; height: 900px; }
+.card-big { position: absolute; left: 60px; top: 40px; width: 660px; transform-origin: 30% 20%; }
+.callout {
+  position: absolute; display: flex; align-items: center; gap: 12px;
+  font-size: 21px; color: var(--text); white-space: nowrap;
+}
+.callout span {
+  background: rgba(109,132,240,.14); border: 1px solid rgba(109,132,240,.34);
+  padding: 9px 16px; border-radius: 999px; backdrop-filter: blur(6px);
+}
+.callout::before {
+  content: ""; width: calc(76px * var(--line, 1)); height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, rgba(109,132,240,.15), var(--brand));
+}
+.chip-bank {
+  position: absolute; left: 470px; top: 620px; display: flex; align-items: center; gap: 10px;
+  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.16);
+  border-radius: 14px; padding: 14px 20px; color: var(--text-2); font-size: 20px;
+}
+.chip-bank b { color: var(--ok); font-size: 30px; font-variant-numeric: tabular-nums; }
+
+/* ── 03 复习 ──────────────────────────────────────────────────────────── */
+.panel-wrap { position: absolute; right: 96px; top: 224px; width: 940px; }
+.panel-wrap.tall { top: 168px; width: 980px; }
+.panel { width: 100%; display: block; border-radius: 14px; box-shadow: 0 44px 96px rgba(0,0,0,.6); }
+/* 复习幕：用白底盖住截图里自带的评分行（面板 CSS y≈470 起）。
+   这样整张词卡（词+音标+释义+例句）都留着，评分那排换成我能精确编排的图例。 */
+.panel-cover {
+  position: absolute; left: 0; right: 0; top: 537px; height: 103px;
+  background: #fff; border-radius: 0 0 14px 14px; z-index: 2;
+}
+.panel-mask { position: absolute; inset: 0; border-radius: 14px; background: var(--bg); }
+/* 图例放进遮罩那块区域，位置与截图里原来的按钮行对齐 */
+.grades { position: absolute; left: 14px; right: 14px; top: 546px; display: flex; gap: 12px; justify-content: center; z-index: 3; }
+.grade {
+  flex: 1; text-align: center; font-size: 19px; font-weight: 650; padding: 12px 0 10px;
+  border-radius: 11px; border: 1px solid rgba(0,0,0,.10); background: rgba(0,0,0,.02);
+  color: #6b7280; display: flex; flex-direction: column; gap: 3px;
+}
+.grade b { font-size: 14px; font-weight: 500; color: #9aa1ad; }
+.grade.on.g-red { border-color: rgba(226,102,95,.55); box-shadow: 0 6px 22px rgba(226,102,95,.18); color: #c9524b; background: rgba(226,102,95,.05); }
+.grade.on.g-amber { border-color: rgba(224,163,60,.55); box-shadow: 0 6px 22px rgba(224,163,60,.16); color: #a9772a; background: rgba(224,163,60,.05); }
+.grade.on.g-blue { border-color: rgba(109,132,240,.65); box-shadow: 0 8px 26px rgba(109,132,240,.22); color: #4c63d2; background: rgba(109,132,240,.06); }
+.grade.on.g-green { border-color: rgba(70,211,154,.55); box-shadow: 0 6px 22px rgba(70,211,154,.16); color: #2f9e75; background: rgba(70,211,154,.05); }
+/* 光标做成圆环而不是实心点：实心会挡住按钮文字 */
+.cursor {
+  position: absolute; width: 26px; height: 26px; border-radius: 50%;
+  background: transparent; border: 2.5px solid rgba(76,99,210,.9);
+  box-shadow: 0 0 0 6px rgba(109,132,240,.22), 0 4px 14px rgba(0,0,0,.28);
+  z-index: 4;
+}
+.float-tag {
+  position: absolute; right: 24px; bottom: -74px; font-size: 22px; font-weight: 650; color: #a8f0cf;
+  background: rgba(70,211,154,.12); border: 1px solid rgba(70,211,154,.4);
+  border-radius: 999px; padding: 10px 20px;
+}
+.keys { display: flex; align-items: center; gap: 10px; margin-top: 34px; color: var(--text-3); font-size: 20px; }
+.keys kbd {
+  font-family: var(--mono); font-size: 17px; color: var(--text); background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.2); border-bottom-width: 3px; border-radius: 7px; padding: 5px 11px;
+}
+
+/* ── 04 统计 ──────────────────────────────────────────────────────────── */
+.stat-row { display: flex; gap: 22px; margin-top: 46px; }
+.stat {
+  flex: 1; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1);
+  border-radius: 16px; padding: 22px 20px 18px;
+}
+.stat b { display: block; font-size: 54px; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 18px; color: var(--text-3); }
+.heat { position: absolute; inset: 0; border-radius: 14px; pointer-events: none; }
+
+/* ── 05 数据不出本机 ──────────────────────────────────────────────────── */
+.flow {
+  position: absolute; left: 260px; right: 260px; top: 430px;
+  display: flex; align-items: center; gap: 40px; justify-content: center;
+}
+.node {
+  text-align: center; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12);
+  border-radius: 18px; padding: 30px 44px; min-width: 320px;
+}
+.node b { display: block; font-size: 30px; }
+.node span { font-size: 19px; color: var(--text-3); }
+.link { position: relative; flex: 1; max-width: 420px; height: 90px; }
+.link i {
+  position: absolute; left: 0; right: 0; top: 44px; height: 3px; border-radius: 3px;
+  background: linear-gradient(90deg, transparent, var(--brand), transparent);
+}
+.link em {
+  position: absolute; left: 0; right: 0; top: 64px; text-align: center;
+  font-family: var(--mono); font-size: 16px; color: var(--text-3); font-style: normal;
+}
+.link u {
+  position: absolute; top: 35px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--brand); box-shadow: 0 0 26px rgba(109,132,240,.85); text-decoration: none;
+}
+.chips-c { position: absolute; left: 0; right: 0; top: 660px; display: flex; gap: 16px; justify-content: center; }
+.chips-c span {
+  font-size: 21px; color: var(--text-2); background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.12); border-radius: 999px; padding: 12px 22px;
+}
+
+/* ── 06 安装 ──────────────────────────────────────────────────────────── */
+.term {
+  position: absolute; left: 50%; transform: translateX(-50%); top: 430px; width: 1180px;
+  background: #07080c; border: 1px solid rgba(255,255,255,.14); border-radius: 16px; overflow: hidden;
+  box-shadow: 0 40px 90px rgba(0,0,0,.62);
+}
+.term-bar {
+  display: flex; align-items: center; gap: 14px; padding: 13px 18px;
+  background: #101219; border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.term-title { font-size: 15px; color: var(--text-3); font-family: var(--mono); }
+.term-body { display: flex; align-items: center; gap: 14px; padding: 34px 32px; font-family: var(--mono); font-size: 30px; }
+.prompt { color: var(--ok); }
+.term-body code { color: #dfe5f2; white-space: pre; }
+.caret { width: 15px; height: 34px; background: var(--brand); }
+.term-foot {
+  display: flex; align-items: center; gap: 18px; padding: 18px 32px 22px;
+  border-top: 1px solid rgba(255,255,255,.07); font-size: 19px;
+}
+.term-foot .ok { color: var(--ok); font-weight: 650; }
+.term-foot .dim { color: var(--text-3); }
+
+/* ── 07 收尾 ──────────────────────────────────────────────────────────── */
+.outro-inner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; }
+.logo-lockup { display: flex; align-items: center; gap: 20px; }
+.logo-lockup .mark {
+  width: 74px; height: 74px; border-radius: 22px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(140deg, var(--brand), var(--brand-2));
+  box-shadow: 0 14px 40px rgba(109,132,240,.45);
+}
+.logo-lockup .mark svg { width: 42px; height: 42px; }
+.logo-lockup .name { font-size: 54px; font-weight: 750; letter-spacing: -.02em; }
+.outro-line { font-size: 86px; font-weight: 800; letter-spacing: -.035em; }
+.outro-meta { display: flex; align-items: center; gap: 16px; font-size: 24px; color: var(--text-2); font-family: var(--mono); }
+.outro-meta .dot { color: var(--text-3); }
+.outro-glow {
+  position: absolute; left: 50%; top: 50%; width: 1200px; height: 700px; transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse, rgba(109,132,240,.20), transparent 66%); filter: blur(8px); z-index: -1;
+}
+
+/* ── 角落水印 ─────────────────────────────────────────────────────────── */
+.corner-brand {
+  position: absolute; left: 118px; bottom: 62px; z-index: 9;
+  display: flex; align-items: center; gap: 11px; font-size: 20px; color: var(--text-3); letter-spacing: .01em;
+}
+.corner-brand .mark-sm {
+  width: 22px; height: 22px; border-radius: 7px; display: block;
+  background: linear-gradient(140deg, var(--brand), var(--brand-2));
+}

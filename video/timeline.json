@@ -1,0 +1,72 @@
+{
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "total": 38.4,
+  "_note": "视频画面（stage.js）与音频（audio.py）共用这一份时间线。改时间只改这里，两边不会对不上。",
+
+  "scenes": [
+    { "id": "hook",    "start": 0.0,  "dur": 4.8, "label": "划一下" },
+    { "id": "card",    "start": 4.8,  "dur": 5.4, "label": "词卡与收卡" },
+    { "id": "review",  "start": 10.2, "dur": 7.2, "label": "抽卡复习" },
+    { "id": "stats",   "start": 17.4, "dur": 5.6, "label": "统计" },
+    { "id": "local",   "start": 23.0, "dur": 5.0, "label": "数据不出本机" },
+    { "id": "install", "start": 28.0, "dur": 5.6, "label": "安装" },
+    { "id": "outro",   "start": 33.6, "dur": 4.8, "label": "品牌收尾" }
+  ],
+
+  "cues": [
+    { "at": 0.10, "kind": "whoosh", "gain": 0.55 },
+    { "at": 1.05, "kind": "sweep",  "gain": 0.5 },
+    { "at": 1.62, "kind": "pop",    "gain": 0.85, "note": "词卡弹出" },
+    { "at": 2.30, "kind": "tick",   "gain": 0.35 },
+    { "at": 2.85, "kind": "tick",   "gain": 0.30 },
+
+    { "at": 4.85, "kind": "whoosh", "gain": 0.6 },
+    { "at": 5.30, "kind": "tick",   "gain": 0.32 },
+    { "at": 5.80, "kind": "tick",   "gain": 0.32 },
+    { "at": 6.30, "kind": "tick",   "gain": 0.32 },
+    { "at": 6.80, "kind": "tick",   "gain": 0.34 },
+    { "at": 7.55, "kind": "click",  "gain": 0.75, "note": "按下收卡" },
+    { "at": 7.90, "kind": "fly",    "gain": 0.6,  "note": "卡片飞向卡库" },
+    { "at": 8.60, "kind": "ding",   "gain": 0.5 },
+
+    { "at": 10.25, "kind": "whoosh", "gain": 0.6 },
+    { "at": 11.40, "kind": "flip",   "gain": 0.6, "note": "翻面" },
+    { "at": 12.60, "kind": "tick",   "gain": 0.3 },
+    { "at": 13.05, "kind": "tick",   "gain": 0.3 },
+    { "at": 13.50, "kind": "tick",   "gain": 0.3 },
+    { "at": 13.95, "kind": "tick",   "gain": 0.3 },
+    { "at": 14.70, "kind": "click",  "gain": 0.8, "note": "评分：良好" },
+    { "at": 15.20, "kind": "ding",   "gain": 0.55 },
+
+    { "at": 17.45, "kind": "whoosh", "gain": 0.6 },
+    { "at": 18.20, "kind": "tick",   "gain": 0.28 },
+    { "at": 18.55, "kind": "tick",   "gain": 0.28 },
+    { "at": 18.90, "kind": "tick",   "gain": 0.28 },
+    { "at": 19.30, "kind": "chime",  "gain": 0.45, "note": "数字定格" },
+    { "at": 20.40, "kind": "arp",    "gain": 0.4 },
+
+    { "at": 23.05, "kind": "whoosh", "gain": 0.55 },
+    { "at": 23.80, "kind": "pad",    "gain": 0.5 },
+    { "at": 24.60, "kind": "tick",   "gain": 0.3 },
+    { "at": 25.20, "kind": "tick",   "gain": 0.3 },
+    { "at": 25.80, "kind": "tick",   "gain": 0.3 },
+
+    { "at": 28.05, "kind": "whoosh", "gain": 0.55 },
+    { "at": 28.60, "kind": "type",   "gain": 0.4 },
+    { "at": 31.30, "kind": "click",  "gain": 0.7 },
+    { "at": 31.60, "kind": "ding",   "gain": 0.45 },
+
+    { "at": 33.65, "kind": "riser",  "gain": 0.7, "note": "收尾前的上升音" },
+    { "at": 34.30, "kind": "chord",  "gain": 0.9, "note": "品牌落版" },
+    { "at": 35.60, "kind": "shimmer", "gain": 0.45 }
+  ],
+
+  "music": {
+    "bpm": 96,
+    "start": 0.0,
+    "end": 38.4,
+    "note": "96 BPM，每 4 拍换一次和弦；Dm9 → Bbmaj7 → Fmaj7 → Cadd9"
+  }
+}
