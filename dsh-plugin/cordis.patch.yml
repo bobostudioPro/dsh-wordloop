@@ -8,9 +8,21 @@
 #   4. 重启 DSH —— 新增 bundle 无法热加载
 #
 # 可选配置（写用户补丁层 <profile>/cordis.patch.yml，targeting 条目 id dsh-wordloop）：
-#   dataRoot       卡库数据目录，默认 <工作区>/english-learning/data
-#   extensionDir   扩展源码目录，默认 <项目根>/extension
+#   dataRoot       卡库数据目录，**直接就是数据目录**（最高优先级，不再拼别的路径）
+#   workspace      只指定工作区，数据落在 <workspace>/english-learning/data
+#   extensionDir   扩展源码目录，默认 <项目根>/extension（从插件市场安装时可能不存在）
 #   extensionId    显式指定扩展 ID（默认从 dist/manifest.json 的 key 派生）
+#
+# 不配置时，插件按下面的顺序找「工作区」并逐个试写，第一个能写的就是数据目录：
+#   1) 环境变量 DSH_WORKSPACE
+#   2) 实时会话的工作区（agent.session.header.cwd）
+#   3) 宿主工作区兜底根（sandboxPolicy.workspaceRoot，默认宿主进程 cwd）
+#   4) 已登记的 workspace 项目路径
+#   5) 宿主进程 cwd
+#   6) 兜底：$DSH_HOME/wordloop/english-learning/data —— 保证任何机器都能激活
+# 其中 3/4/5/6 只是「暂定」：目录里还没写过卡库时，一旦出现真实会话工作区就会改绑
+# （配对令牌与用户偏好会一起带过去）；已经写过卡库则永不搬迁，避免把数据拆成两份。
+# 实际选中的目录与来源见 /english-l/health 的 storage 字段（面板「数据与维护」也显示）。
 - insert:
     - id: dsh-wordloop
       name: dsh-wordloop

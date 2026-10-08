@@ -60,12 +60,16 @@ function makeLlm({ failJsonOnce = false } = {}) {
  * @param {object} [options]
  * @param {object} [options.llm]   自定义 llm stub
  * @param {boolean} [options.noLlm] 不注册 llm（测 503 分支）
- * @param {string} [options.dataRoot]
+ * @param {string} [options.dataRoot] 显式数据目录；传 null 则让插件自己解析（测工作区兼容）
+ * @param {object} [options.agents] 覆盖 agents 服务（如注入会话 cwd）
+ * @param {object} [options.sandboxPolicy] 覆盖 sandboxPolicy 服务（workspaceRoot）
  */
 export async function startTestHost(options = {}) {
-  const dataRoot = options.dataRoot || join(PROJECT_ROOT, 'dsh-plugin', 'test', '.data')
-  rmSync(dataRoot, { recursive: true, force: true })
-  mkdirSync(dataRoot, { recursive: true })
+  const explicitDataRoot = options.dataRoot === undefined ? join(PROJECT_ROOT, 'dsh-plugin', 'test', '.data') : options.dataRoot
+  if (explicitDataRoot) {
+    rmSync(explicitDataRoot, { recursive: true, force: true })
+    mkdirSync(explicitDataRoot, { recursive: true })
+  }
 
   const routes = new Map() // key: path → handler
   const disposers = []
@@ -78,7 +82,8 @@ export async function startTestHost(options = {}) {
     }
   }
 
-  const services = { webServer, agents: { roots: () => [] } }
+  const services = { webServer, agents: options.agents || { roots: () => [] } }
+  if (options.sandboxPolicy) services.sandboxPolicy = options.sandboxPolicy
   if (!options.noLlm) services.llm = options.llm || makeLlm(options)
 
   const ctx = {
@@ -108,7 +113,9 @@ export async function startTestHost(options = {}) {
   }
 
   const mod = await import(pathToFileURL(PLUGIN_ENTRY).href + '?t=' + Date.now())
-  mod.apply(ctx, { dataRoot, extensionDir: join(PROJECT_ROOT, 'extension') })
+  // 插件的数据目录是**惰性绑定**的（apply 不碰磁盘），所以这里要么给显式 dataRoot，
+  // 要么完全交给插件解析 —— 两者都由 pluginConfig 决定。
+  mod.apply(ctx, options.pluginConfig || { dataRoot: explicitDataRoot, extensionDir: join(PROJECT_ROOT, 'extension') })
 
   const server = http.createServer((request, response) => {
     const pathname = new URL(request.url || '/', 'http://localhost').pathname
@@ -130,16 +137,25 @@ export async function startTestHost(options = {}) {
   const port = server.address().port
   const base = 'http://127.0.0.1:' + port + '/english-l'
 
-  // 令牌由插件自己生成并落在 config.json 里，测试直接读出来
-  const configPath = join(dataRoot, 'config.json')
-  const token = existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf8')).token : ''
+  // 第一次请求 = 触发惰性绑定。绑定后数据目录才是确定的，令牌也才存在，
+  // 所以这里先探一次 /health 再把它读出来（令牌由插件自己生成并落在 config.json）。
+  let health = null
+  try {
+    const res = await fetch(base + '/health')
+    health = await res.json()
+  } catch { /* 探不到就让 token 为空，测试自己会失败在更有意义的地方 */ }
+  const resolvedDataRoot = (health && health.dataRoot) || explicitDataRoot || ''
+  const configPath = resolvedDataRoot ? join(resolvedDataRoot, 'config.json') : ''
+  const token = configPath && existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf8')).token : ''
 
   return {
     base,
     port,
     token,
-    dataRoot,
+    dataRoot: resolvedDataRoot,
+    health,
     routes,
+    ctx,
     async close() {
       for (const dispose of disposers.splice(0)) {
         try { dispose() } catch { /* 忽略 */ }

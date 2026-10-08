@@ -39,17 +39,32 @@
 
 ### 1. DSH 插件（宿主 / 同步 / 面板）
 
-插件已按 profile 本地包方式装入 `desktop` profile：
+#### 方式 A：从插件市场安装（推荐，换机器不用改路径）
 
 ```powershell
-# 1) 目录（若未链接）
-New-Item -ItemType SymbolicLink `
-  -Path "$env:USERPROFILE\.dsh\profiles\desktop\plugins\english-learning" `
-  -Target "F:\deepseek-workspace\english-learning\dsh-plugin"
+dsh plugin --profile desktop add dsh-wordloop
+```
 
-# 2) profile package.json 需要（已配置好）
-#    dependencies."english-learning" = "link:./plugins/english-learning"
-#    dsh.profile.bundles 末尾加 "english-learning"
+然后**重启 DSH**。数据目录由插件自己按工作区解析（见 [dsh-plugin/README.md](dsh-plugin/README.md#数据位置)），
+不依赖任何本机绝对路径；想固定在某个目录，写 `<profile>/cordis.patch.yml` 的
+`config.dataRoot` / `config.workspace` 即可。
+
+> 注意：市场安装的 npm 包**不含** `extension/` 与 `tools/`，所以面板「设置与安装」里的
+> 扩展加载目录会是空的：Chrome 扩展请按下面第 2 节从本仓库取 `extension/dist`。
+
+#### 方式 B：用本仓库源码接入（开发态，改代码即时生效于重启后）
+
+插件也可以按 profile 本地包方式装入 `desktop` profile：
+
+```powershell
+# 1) 目录（若未链接）；<仓库路径> 换成你 clone 下来的位置
+New-Item -ItemType SymbolicLink `
+  -Path "$env:USERPROFILE\.dsh\profiles\desktop\plugins\dsh-wordloop" `
+  -Target "<仓库路径>\dsh-plugin"
+
+# 2) profile package.json 需要
+#    dependencies."dsh-wordloop" = "link:./plugins/dsh-wordloop"
+#    dsh.profile.bundles 末尾加 "dsh-wordloop"
 
 # 3) 生成 node_modules 链接
 $node = "$env:USERPROFILE\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe"
@@ -94,7 +109,7 @@ $node = "$env:USERPROFILE\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\nod
 
 1. Chrome 打开 `chrome://extensions`
 2. 右上角打开**开发者模式**
-3. 点**加载已解压的扩展程序** → 选择 `F:\deepseek-workspace\english-learning\extension\dist`
+3. 点**加载已解压的扩展程序** → 选择 `<仓库路径>\extension\dist`
    （选 `extension\` 源码目录也可以 —— 两边内容一致、扩展 ID 相同；别选错成项目根目录）
 4. 回到 DSH 面板「📚 英语学习 → ⚙️ 设置与安装」复制**配对令牌**
 5. 扩展图标右键 → 选项 → 粘贴令牌 → **保存并测试** → 看到「已连接」

@@ -6,12 +6,16 @@
 //   * 统计聚合（热力图、连续天数、薄弱词）
 //   * 扩展安装包（zip / CRX3 / update.xml / 策略脚本）
 //
-// 数据布局（默认 <工作区>/english-learning/data，可用 patch config.dataRoot 覆盖）：
+// 数据布局（默认 <工作区>/english-learning/data，可用 patch config.dataRoot 覆盖
+// 或 config.workspace 只指定工作区）：
 //   data/
 //   ├── state.json         { schema, seq, cards:{id:{updatedAt,deleted}}, tombstones:{} }
 //   ├── config.json        { token, createdAt }
 //   ├── cards/<id>.json    单条卡片（文件名把 `:` 等不安全字符编码掉）
 //   └── events.jsonl       复习事件流（只追加）
+//
+// 「工作区在哪」由 lib/data-home.js 负责：apply() 不碰磁盘，第一次用到数据时才解析，
+// 并且在没有真实学习数据之前允许改绑到后来才出现的会话工作区。
 //
 // 鉴权：X-EL-Token（恒定时间比较）+ Origin 白名单（空 / chrome-extension:// / 同源）。
 // 注意：这与 wechat-wb-ui 的 sameOrigin 严格检查不同 —— 扩展的 Origin 一定是
@@ -22,6 +26,7 @@ import { join, dirname, resolve } from 'node:path'
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
+import { createDataHome } from './data-home.js'
 
 // 宿主插件的名字（自由格式，与包名一致只为便于排查）。
 // ⚠ 注意区分：**客户端模块的 id 必须等于 npm 包名**（不是这个 name），
@@ -32,13 +37,46 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const PLUGIN_DIR = resolve(HERE, '..')
 const PROJECT_ROOT = resolve(PLUGIN_DIR, '..')
 const EXT_DIR = join(PROJECT_ROOT, 'extension')
-const EXT_DIST = join(EXT_DIR, 'dist')
 const TOOLS_DIR = join(PROJECT_ROOT, 'tools')
 
-const PLUGIN_VERSION = '1.0.0'
+// 版本号只认 package.json 这一处：以前这里另写一份字面量，发版时忘了改，
+// /health 报的版本和 npm 上的实际版本就会对不上（排查时最误导人的那种）。
+const PLUGIN_VERSION = (() => {
+  try {
+    return String(JSON.parse(readFileSync(join(PLUGIN_DIR, 'package.json'), 'utf8')).version || '0.0.0')
+  } catch {
+    return '0.0.0'
+  }
+})()
 const ROUTE_PREFIX = '/english-l'
 const MAX_BODY = 8 * 1024 * 1024
 const SCHEMA = 1
+
+/**
+ * 解析扩展源码/构建产物目录。
+ *
+ * **不能**假设「插件包旁边就是项目根」：从插件市场（npm）安装时 PROJECT_ROOT 是
+ * node_modules，`node_modules/extension` 根本不存在，而面板会照着这个不存在的路径
+ * 教用户去「加载已解压的扩展程序」。所以按「真实存在」挑，挑不到就返回空，
+ * 让上层如实说明「本机没有扩展产物」，而不是给一个假路径。
+ *
+ * @returns {{dir: string, source: string}}
+ */
+function resolveExtensionRoot(cfg) {
+  if (cfg && cfg.extensionDir) return { dir: resolve(String(cfg.extensionDir)), source: 'config.extensionDir' }
+  const candidates = [
+    [EXT_DIR, 'project'], // 开发态：<项目根>/extension
+    [join(PLUGIN_DIR, 'extension'), 'package'] // 未来随包分发时：<插件包>/extension
+  ]
+  for (const [dir, source] of candidates) {
+    try {
+      if (statSync(dir).isDirectory()) return { dir, source }
+    } catch {
+      // 试下一个
+    }
+  }
+  return { dir: '', source: 'missing' }
+}
 
 /**
  * 解析扩展 ID，按可靠性从高到低：
@@ -813,24 +851,64 @@ export function apply(ctx, config) {
   // 数据目录**故意保留** `english-learning`（而不是改成新包名）：
   // 里面是用户已有的卡库、复习记录、配对令牌，改路径等于把用户数据「弄丢」；
   // 扩展侧的令牌配置也指向同一位置。目录名只是路径，与插件名解耦。
-  const dataRoot = (() => {
-    if (cfg.dataRoot) return resolve(String(cfg.dataRoot))
-    const fallbackWorkspace = process.env.DSH_WORKSPACE || 'F:\\deepseek-workspace'
+  //
+  // ⚠ apply() 里**绝不碰磁盘**：激活期还不知道工作区在哪（那时通常一个会话都没有），
+  // 早期版本在这里无条件 mkdirSync 一个硬编码的 `F:\deepseek-workspace`，
+  // 换到没有 F: 盘的机器就 ENOENT，整个插件条目激活失败 —— 用户只看到「启动失败」。
+  // 现在交给 createDataHome 惰性解析：第一次真正要用数据时才定盘。
+  const say = (level, message) => {
     try {
-      const agents = ctx.get('agents')
-      const roots = agents && typeof agents.roots === 'function' ? agents.roots() : []
-      const cwd = roots && roots[0] && roots[0].session && roots[0].session.header && roots[0].session.header.cwd
-      if (cwd && existsSync(cwd)) return join(cwd, 'english-learning', 'data')
-    } catch { /* 用兜底 */ }
-    return join(fallbackWorkspace, 'english-learning', 'data')
-  })()
+      const logger = ctx && ctx.logger
+      if (logger && typeof logger[level] === 'function') {
+        logger[level](message)
+        return
+      }
+      if (level === 'error' || level === 'warn') console.error(message)
+    } catch {
+      // 日志失败不影响插件
+    }
+  }
+  const home = createDataHome({ ctx, config: cfg, log: say })
 
-  mkdirSync(dataRoot, { recursive: true })
-  const store = createStore(dataRoot)
-  const settings = createSettingsStore(dataRoot)
-  const readSettings = () => settings.read()
-  const writeSettings = (patch) => settings.write(patch)
-  const extRoot = cfg.extensionDir ? resolve(String(cfg.extensionDir)) : EXT_DIR
+  let boundDir = ''
+  let store = null
+  let settings = null
+
+  /**
+   * 惰性绑定数据目录（必要时升级到后来才出现的会话工作区）。
+   * @returns {{dir: string, source: string, provisional: boolean}|null} 没有可写目录时为 null
+   */
+  const ensureData = () => {
+    const binding = home.ensure()
+    if (binding && binding.dir !== boundDir) {
+      boundDir = binding.dir
+      store = createStore(boundDir)
+      settings = createSettingsStore(boundDir)
+    }
+    return binding
+  }
+
+  const readSettings = () => {
+    const binding = ensureData()
+    return binding && settings ? settings.read() : {}
+  }
+  const writeSettings = (patch) => {
+    const binding = ensureData()
+    return binding && settings ? settings.write(patch) : {}
+  }
+  /** 数据目录不可用时的统一回应：让面板/扩展看到原因，而不是 500。 */
+  const refuseNoStorage = (response) => {
+    const snapshot = home.describe()
+    sendJson(response, 503, {
+      error: '找不到可写的数据目录',
+      hint: '可用 patch config.dataRoot 显式指定；候选目录与失败原因见 candidates',
+      candidates: snapshot.candidates
+    })
+  }
+  const ext = resolveExtensionRoot(cfg)
+  const extRoot = ext.dir
+  /** 扩展产物路径；extRoot 为空时返回空串（existsSync('') 恒为 false，不会误判）。 */
+  const extPath = (...parts) => (extRoot ? join(extRoot, ...parts) : '')
 
   ctx.inject(['webServer'], (host) => {
     host.effect(() => {
@@ -849,6 +927,11 @@ export function apply(ctx, config) {
           sendJson(response, 403, { error: 'cross-origin request rejected' })
           return false
         }
+        // 数据目录是惰性绑定的：这里是「第一次用到数据」的入口，绑定失败要如实回 503
+        if (!ensureData()) {
+          refuseNoStorage(response)
+          return false
+        }
         if (requireToken) {
           const provided = request.headers['x-el-token']
           if (!tokenMatches(provided, store.token) && !tokenMatches(queryOf(request).get('token'), store.token)) {
@@ -859,7 +942,7 @@ export function apply(ctx, config) {
             const describe = raw ? raw.length + ' 位 [..' + raw.slice(-2) + ']' : '（无 X-EL-Token 头）'
             try {
               appendFileSync(
-                join(dataRoot, 'access.log'),
+                join(home.dir, 'access.log'),
                 JSON.stringify({
                   at: Date.now(),
                   route: new URL(request.url || '/', 'http://x').pathname,
@@ -889,22 +972,39 @@ export function apply(ctx, config) {
             response.end()
             return
           }
+          // 免鉴权路由没有 guard 兜底，这里自己绑定数据目录；绑定不了也要照常回 200，
+          // 让扩展和面板能看到「宿主活着，但存储不可用」以及为什么。
+          const binding = ensureData()
+          const snapshot = home.describe()
           let cards = 0
-          try { cards = store.listCards().filter((c) => !c.deleted).length } catch { /* 忽略 */ }
+          let seq = 0
+          if (binding) {
+            try { cards = store.listCards().filter((c) => !c.deleted).length } catch { /* 忽略 */ }
+            try { seq = store.seq } catch { /* 忽略 */ }
+          }
           sendJson(response, 200, {
             ok: true,
             plugin: name,
             version: PLUGIN_VERSION,
             authRequired: true,
-            dataRoot,
-            seq: store.seq,
+            dataRoot: binding ? binding.dir : '',
+            seq,
             cards,
+            storage: {
+              available: !!binding,
+              source: snapshot.source,
+              provisional: snapshot.provisional,
+              userData: snapshot.userData,
+              candidates: snapshot.candidates,
+              rebinds: snapshot.rebinds
+            },
             chrome: detectBrowsers(),
             extension: {
               id: resolveExtensionId(cfg),
               dir: extRoot,
-              distDir: join(extRoot, 'dist'),
-              built: existsSync(join(extRoot, 'dist', 'manifest.json'))
+              distDir: extPath('dist'),
+              source: ext.source,
+              built: existsSync(extPath('dist', 'manifest.json'))
             }
           })
         }
@@ -916,7 +1016,7 @@ export function apply(ctx, config) {
         path: ROUTE_PREFIX + '/pair',
         handler: (request, response) => {
           if (!guard(request, response)) return
-          sendJson(response, 200, { ok: true, plugin: name, version: PLUGIN_VERSION, dataRoot, seq: store.seq, serverTime: Date.now() })
+          sendJson(response, 200, { ok: true, plugin: name, version: PLUGIN_VERSION, dataRoot: home.dir, seq: store.seq, serverTime: Date.now() })
         }
       }))
 
@@ -975,10 +1075,10 @@ export function apply(ctx, config) {
             llm,
             extension: {
               id: resolveExtensionId(cfg),
-              built: existsSync(join(extRoot, 'dist', 'manifest.json')),
-              distDir: join(extRoot, 'dist')
+              built: existsSync(extPath('dist', 'manifest.json')),
+              distDir: extPath('dist')
             },
-            dataRoot,
+            dataRoot: home.dir,
             elapsedMs: Date.now() - started,
             serverTime: Date.now()
           })
@@ -996,11 +1096,15 @@ export function apply(ctx, config) {
             return
           }
           // 这一条比其它路由更严：**扩展不得通过 HTTP 读令牌**（它本来就该由用户粘贴）。
+          if (!ensureData()) {
+            refuseNoStorage(response)
+            return
+          }
           const sender = senderAllowed(request)
           if (!sender.ok) {
             try {
               appendFileSync(
-                join(dataRoot, 'access.log'),
+                join(home.dir, 'access.log'),
                 JSON.stringify({ at: Date.now(), route: '/token', denied: sender.reason, origin: originOf(request) || '(none)', ua: String((request.headers && request.headers['user-agent']) || '').slice(0, 120) }) + '\n',
                 'utf8'
               )
@@ -1011,7 +1115,7 @@ export function apply(ctx, config) {
           if (sender.note === 'extension') {
             try {
               appendFileSync(
-                join(dataRoot, 'access.log'),
+                join(home.dir, 'access.log'),
                 JSON.stringify({ at: Date.now(), route: '/token', denied: 'extension-must-not-read-token', origin: originOf(request) }) + '\n',
                 'utf8'
               )
@@ -1023,15 +1127,15 @@ export function apply(ctx, config) {
           if (rotate) {
             store.rotateToken()
             try {
-              appendFileSync(join(dataRoot, 'access.log'), JSON.stringify({ at: Date.now(), route: '/token', rotated: true }) + '\n', 'utf8')
+              appendFileSync(join(home.dir, 'access.log'), JSON.stringify({ at: Date.now(), route: '/token', rotated: true }) + '\n', 'utf8')
             } catch { /* 忽略 */ }
           }
           if (sender.note) {
             try {
-              appendFileSync(join(dataRoot, 'access.log'), JSON.stringify({ at: Date.now(), route: '/token', ok: sender.note }) + '\n', 'utf8')
+              appendFileSync(join(home.dir, 'access.log'), JSON.stringify({ at: Date.now(), route: '/token', ok: sender.note }) + '\n', 'utf8')
             } catch { /* 忽略 */ }
           }
-          sendJson(response, 200, { ok: true, token: store.token, rotated: rotate, dataRoot })
+          sendJson(response, 200, { ok: true, token: store.token, rotated: rotate, dataRoot: home.dir })
         }
       }))
 
@@ -1387,9 +1491,14 @@ export function apply(ctx, config) {
           response.end()
           return
         }
-        const file = join(extRoot, relativePath)
-        if (!existsSync(file)) {
-          sendJson(response, 404, { error: '文件不存在，请先运行：node tools/build-extension.mjs --zip --crx', path: file })
+        const file = extPath(relativePath)
+        if (!file || !existsSync(file)) {
+          sendJson(response, 404, {
+            error: extRoot
+              ? '文件不存在，请先运行：node tools/build-extension.mjs --zip --crx'
+              : '本机没有扩展源码目录（插件是从插件市场安装的，包内不含 extension/）',
+            extensionSource: ext.source
+          })
           return
         }
         sendBytes(response, 200, readFileSync(file), contentType)
@@ -1406,20 +1515,30 @@ export function apply(ctx, config) {
         handler: (request, response) => {
           if (!guard(request, response)) return
           const extensionId = resolveExtensionId(cfg)
+          const browsers = detectBrowsers()
+          // 面板会把 dirs 里的路径做成「复制」按钮：目录不存在时给空串，
+          // 而不是把 node_modules/extension 这种假路径交到用户手里。
+          const dirs = extRoot
+            ? { extension: extRoot, dist: extPath('dist'), tools: TOOLS_DIR, data: home.dir }
+            : { extension: '', dist: '', tools: '', data: home.dir }
           sendJson(response, 200, {
             ok: true,
             extensionId,
-            dirs: { extension: extRoot, dist: join(extRoot, 'dist'), tools: TOOLS_DIR, data: dataRoot },
+            extensionSource: ext.source,
+            extensionDirAvailable: !!extRoot,
+            dirs,
             files: {
-              zip: existsSync(join(extRoot, 'dist', 'english-learning.zip')),
-              crx: existsSync(join(extRoot, 'dist', 'english-learning.crx3')),
-              updateXml: existsSync(join(extRoot, 'dist', 'update.xml'))
+              zip: existsSync(extPath('dist', 'english-learning.zip')),
+              crx: existsSync(extPath('dist', 'english-learning.crx3')),
+              updateXml: existsSync(extPath('dist', 'update.xml'))
             },
-            browsers: detectBrowsers(),
+            browsers,
             steps: [
-              '① 打开 ' + (detectBrowsers()[0] ? detectBrowsers()[0].extensionsUrl : 'chrome://extensions'),
+              '① 打开 ' + (browsers[0] ? browsers[0].extensionsUrl : 'chrome://extensions'),
               '② 右上角打开「开发者模式」',
-              '③ 点「加载已解压的扩展程序」→ 选择 ' + join(extRoot, 'dist'),
+              extRoot
+                ? '③ 点「加载已解压的扩展程序」→ 选择 ' + extPath('dist')
+                : '③ 本机没有扩展产物：本插件是从插件市场安装的，npm 包内不含 extension/。请到项目仓库 README 的「安装」一节取 extension/dist，再用「加载已解压的扩展程序」选中它',
               '④ 回到本面板复制令牌 → 粘贴到扩展的「设置 → 连接 DeepSeek Harness」',
               '⑤ 点「保存并测试」，看到「已连接」即完成双向同步'
             ]
@@ -1442,12 +1561,17 @@ export function apply(ctx, config) {
           })()
           let extensionId = resolveExtensionId(cfg)
 
-          const info = installerInfo({ port, extensionId, distDir: join(extRoot, 'dist'), crxName: 'english-learning.crx3' })
+          const info = installerInfo({ port, extensionId, distDir: extPath('dist'), crxName: 'english-learning.crx3' })
           if (!existsSync(info.template)) {
-            sendJson(response, 404, { error: '安装脚本模板不存在', path: info.template })
+            sendJson(response, 404, {
+              error: extRoot
+                ? '安装脚本模板不存在'
+                : '本机没有 tools/ 目录（插件是从插件市场安装的，包内不含 tools/），策略安装参数无法生成',
+              extensionSource: ext.source
+            })
             return
           }
-          const paramsPath = join(dataRoot, 'installer.params.json')
+          const paramsPath = join(home.dir, 'installer.params.json')
           try {
             writeFileSync(paramsPath, JSON.stringify(info.params, null, 2), 'utf8')
           } catch (e) {
@@ -1479,7 +1603,7 @@ export function apply(ctx, config) {
             body = await readJsonBody(request, 64 * 1024)
           } catch { /* 忽略 */ }
           try {
-            appendFileSync(join(dataRoot, 'extension.log'), JSON.stringify(Object.assign({ at: Date.now() }, body)) + '\n', 'utf8')
+            appendFileSync(join(home.dir, 'extension.log'), JSON.stringify(Object.assign({ at: Date.now() }, body)) + '\n', 'utf8')
           } catch { /* 忽略 */ }
           sendJson(response, 200, { ok: true })
         }
@@ -1527,12 +1651,15 @@ export function apply(ctx, config) {
           if (!guard(request, response)) return
           const removed = store.purge(30)
           await store.flush()
-          sendJson(response, 200, { ok: true, removed, dataRoot, seq: store.seq })
+          sendJson(response, 200, { ok: true, removed, dataRoot: home.dir, seq: store.seq })
         }
       }))
 
-      ctx.logger && ctx.logger.info && ctx.logger.info(
-        'english-learning: 已挂载 ' + routes.length + ' 个 ' + ROUTE_PREFIX + ' 路由；数据目录 ' + dataRoot
+      // 激活期只报「打算写哪儿」，不实际建目录：真正定盘在第一次请求（那时通常已有会话）。
+      const plan = home.preview()
+      say('info',
+        'english-learning: 已挂载 ' + routes.length + ' 个 ' + ROUTE_PREFIX + ' 路由；数据目录将于首次使用时确定' +
+        (plan ? '（首选 ' + plan.dir + '，来源 ' + plan.source + '）' : '（当前没有可用候选）')
       )
 
       return () => {

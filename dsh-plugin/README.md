@@ -70,12 +70,36 @@ dsh plugin --profile desktop add dsh-wordloop
 
 | 内容 | 路径 |
 | --- | --- |
-| 卡库、复习记录、同步游标 | `<工作区>/english-learning/data/state.json`、`events.jsonl` |
-| 配对令牌与设置 | `<工作区>/english-learning/data/config.json`、`settings.json` |
-| 扩展回传日志 | `<工作区>/english-learning/data/extension.log` |
-| 被拒访问记录 | `<工作区>/english-learning/data/access.log` |
+| 卡库、复习记录、同步游标 | `<数据目录>/state.json`、`events.jsonl` |
+| 配对令牌与设置 | `<数据目录>/config.json`、`settings.json` |
+| 扩展回传日志 | `<数据目录>/extension.log` |
+| 被拒访问记录 | `<数据目录>/access.log` |
 
-数据都在你自己的磁盘上；换机时复制 `data/` 目录即可。
+`<数据目录>` 默认是 `<工作区>/english-learning/data`。插件**不会**假定工作区在哪台机器、
+哪个盘：激活时不碰磁盘，第一次真正用到数据时才按下面的顺序挑，逐个试写，第一个能写的胜出：
+
+1. `config.dataRoot`（显式指定，最高优先级，直接就是数据目录）
+2. `config.workspace` / 环境变量 `DSH_WORKSPACE`（只指定工作区，数据在 `<工作区>/english-learning/data`）
+3. 实时会话的工作区（`agent.session.header.cwd`）
+4. 宿主工作区兜底根（`sandboxPolicy.workspaceRoot`，默认宿主进程的 cwd）
+5. 已登记的 workspace 项目路径 / 宿主进程 cwd
+6. 兜底：`$DSH_HOME/wordloop/english-learning/data` —— 保证任何机器都能激活
+
+第 4～6 项只是**暂定**：只要目录里还没有卡库，一旦出现真实会话工作区就会改绑过去
+（配对令牌与用户偏好会一起带过去，不需要重新配对）；已经写过卡库则永不搬迁，
+避免把卡库拆成两份。当前实际用的目录与来源见面板「数据与维护」，或
+`GET /english-l/health` 的 `storage` 字段（`dir` / `source` / `candidates`）。
+
+数据都在你自己的磁盘上；换机时把整个 `<数据目录>` 复制过去即可。
+
+覆盖方式（写 `<profile>/cordis.patch.yml`）：
+
+```yaml
+- id: dsh-wordloop
+  name: dsh-wordloop
+  config:
+    dataRoot: D:\my-wordloop-data   # 或 workspace: D:\my-workspace
+```
 
 ---
 

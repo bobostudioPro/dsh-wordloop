@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const ROOT = dirname(HERE)                       // F:\deepseek-workspace\english-learning
+export const ROOT = dirname(HERE)                       // <仓库路径>（clone 到哪就是哪）
 export const EXT_SRC = join(ROOT, 'extension')          // Chrome 加载目录（源码 + dist）
 export const DIST = join(EXT_SRC, 'dist')
 const KEY_PATH = join(HERE, 'keys', 'extension-key.pem')

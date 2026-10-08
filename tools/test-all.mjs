@@ -15,6 +15,10 @@ const SUITES = [
   { name: '算法：SM-2 调度与抽卡队列', file: join(ROOT, 'extension', 'test', 'srs.test.mjs'), expect: /全部通过/ },
   { name: '查词：管线正确性与延迟上限', file: join(ROOT, 'extension', 'test', 'dict.test.mjs'), expect: /全部通过/ },
   { name: '宿主：HTTP 路由与同步协议', file: join(ROOT, 'dsh-plugin', 'test', 'smoke.mjs'), expect: /全部通过/ },
+  // 工作区兼容性：换台机器装插件时的数据目录解析。放在宿主冒烟之后，因为它也要
+  // 加载真实插件入口。**这条是回归闸门**：曾把工作区硬编码成作者本机的 F: 盘，
+  // 换台机器插件直接激活失败（用户只看到「启动失败」）。
+  { name: '宿主：工作区 / 数据目录兼容性', file: join(ROOT, 'dsh-plugin', 'test', 'data-home.test.mjs'), expect: /全部通过/ },
   { name: '扩展：存储与双向同步端到端', file: join(ROOT, 'extension', 'test', 'sync.test.mjs'), expect: /全部通过/ },
   { name: '客户端：面板模块契约与渲染', file: join(ROOT, 'dsh-plugin', 'test', 'client.test.mjs'), expect: /全部通过/ },
   // 面板预览：用生产 CSS 渲染抽卡页并量尺寸、截图。面板跑在 Electron 里我没法直接看，

@@ -1,6 +1,6 @@
 {
   "name": "dsh-wordloop",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "module",
   "description": "划词即发音翻译、一键收卡、SM-2 抽卡复习与统计看板：Chrome 扩展 + DSH 宿主双向同步的英语学习插件。",
   "license": "SEE LICENSE IN LICENSE",
