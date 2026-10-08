@@ -82,11 +82,17 @@ function resolveExtensionRoot(cfg) {
  * 解析扩展 ID，按可靠性从高到低：
  *   1. 插件配置（cfg.extensionId，显式指定）
  *   2. dist/manifest.json 的 key 派生
- *   3. tools/keys/extension-key.pub.der 派生（签名密钥是永久产物，dist 被重建间隙也不丢）
+ *   3. **源码** extension/manifest.json 的 key 派生
+ *   4. tools/keys/extension-key.pub.der 派生（签名密钥是永久产物，dist 被重建间隙也不丢）
  *
  * 早期只在 dist/manifest.json 找：dist 正在被重建的一瞬间文件不存在，
  * 面板就会误报「扩展尚未构建」—— 而用户其实已经装好扩展了（Chrome 加载的是
  * 它自己的副本，不读我们的 dist）。这是会误导人的假阴性。
+ *
+ * 第 3 条是同一个假阴性的另一半：`section.manifest.key` 是**提交进仓库**的
+ * （构建是纯拷贝，源码清单必须自身可加载），而 dist/ 与 tools/keys/ 都是
+ * .gitignore 的。所以只认后两者时，任何新 clone / 换机器上扩展 ID 都推不出来，
+ * 面板显示「扩展尚未构建」、策略安装参数里 ID 为空 —— 明明仓库里就写着。
  */
 function resolveExtensionId(cfg) {
   if (cfg && cfg.extensionId) return String(cfg.extensionId)
@@ -95,10 +101,11 @@ function resolveExtensionId(cfg) {
     const digest = createHash('sha256').update(spkiDer).digest('hex').slice(0, 32)
     return [...digest].map((c) => String.fromCharCode(97 + parseInt(c, 16))).join('')
   }
-  const distManifest = join(EXT_DIR, 'dist', 'manifest.json')
-  if (existsSync(distManifest)) {
+  const manifests = [join(EXT_DIR, 'dist', 'manifest.json'), join(EXT_DIR, 'manifest.json')]
+  for (const manifestPath of manifests) {
+    if (!existsSync(manifestPath)) continue
     try {
-      const manifest = JSON.parse(readFileSync(distManifest, 'utf8'))
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
       const id = derive(Buffer.from(String(manifest.key || ''), 'base64'))
       if (id) return id
     } catch { /* manifest 损坏，继续往下找 */ }

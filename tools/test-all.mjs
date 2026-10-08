@@ -43,7 +43,10 @@ for (const suite of SUITES) {
   const tail = output.trim().split('\n').slice(-4).join('\n')
   console.log(tail)
   const ok = run.status === 0 && suite.expect.test(output)
-  results.push({ name: suite.name, ok, ms: Date.now() - started, code: run.status })
+  // 「跳过而不是失败」的套件必须被看见：套件内部用 ⤼ 标记跳过项，这里透传到汇总里，
+  // 否则新 clone（没有签名私钥 / 没有 Chrome）会静默变绿，跳过项就再也没人注意。
+  const skipped = /⤼|跳过浏览器 E2E|跳过面板预览/.test(output)
+  results.push({ name: suite.name, ok, ms: Date.now() - started, code: run.status, skipped })
 
   // 汇总断言数，便于对比回归
   const counts = output.match(/(\d+)\s*通过\s*\/\s*(\d+)\s*失败/g) || []
@@ -58,9 +61,18 @@ console.log('\n' + '═'.repeat(72))
 console.log('回归汇总')
 console.log('═'.repeat(72))
 for (const r of results) {
-  console.log('  ' + (r.ok ? '✓' : '✗') + ' ' + r.name.padEnd(34, ' ') + (r.ms / 1000).toFixed(1) + 's' + (r.ok ? '' : '  (exit ' + r.code + ')'))
+  console.log(
+    '  ' + (r.ok ? '✓' : '✗') + ' ' + r.name.padEnd(34, ' ') + (r.ms / 1000).toFixed(1) + 's' +
+    (r.ok ? '' : '  (exit ' + r.code + ')') +
+    (r.skipped ? '  ⤼ 有跳过项' : '')
+  )
 }
 const failed = results.filter((r) => !r.ok)
+const skipped = results.filter((r) => r.skipped)
 console.log('')
 console.log(failed.length ? failed.length + ' 套失败' : '全部 ' + results.length + ' 套通过 ✓')
+if (skipped.length) {
+  console.log('⤼ ' + skipped.length + ' 套有跳过项（本机环境不支持，不是失败）：')
+  for (const r of skipped) console.log('    ' + r.name)
+}
 process.exit(failed.length ? 1 : 0)

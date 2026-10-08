@@ -72,6 +72,50 @@ export function ensureKeys() {
 }
 
 // ── 源码校验 ──────────────────────────────────────────────────────────────
+
+/**
+ * 本机是否有签名私钥。
+ *
+ * `tools/keys/*.pem` 是 .gitignore 的（绝不能入库），所以**新 clone 或换一台机器
+ * 通常没有它** —— 此时无法构建出带固定扩展 ID 的 dist/zip/crx3。测试套件靠这个
+ * 判断来「跳过而不是失败」，见 dsh-plugin/test/smoke.mjs 与 tools/e2e-extension.mjs。
+ */
+export function hasSigningKey() {
+  return existsSync(KEY_PATH)
+}
+
+/**
+ * 本机能不能复现「已提交的那把扩展」。
+ *
+ * 构建 dist/zip/crx3 需要与 `extension/manifest.json` 里 `key` 相配的私钥，
+ * 而私钥不入库（.gitignore），所以新 clone、换一台机器、或误跑过一次构建
+ * （ensureKeys() 会生成一把新密钥）之后，这里都必然不成立。
+ *
+ * 测试套件用返回的 `ok=false` 去**跳过**构建类断言并说明原因，而不是报成代码回归
+ * —— 那条门槛问的是「构建工具还能跑」，不是「这台机器恰好有那把私钥」。
+ *
+ * @returns {{ok: boolean, reason: string}}
+ */
+export function committedExtensionBuildable() {
+  if (!hasSigningKey()) {
+    return { ok: false, reason: '本机没有签名私钥 tools/keys/extension-key.pem（私钥不入库，新 clone / 换机器时正常）' }
+  }
+  const manifestPath = join(EXT_SRC, 'manifest.json')
+  if (!existsSync(manifestPath)) return { ok: false, reason: '缺少 extension/manifest.json' }
+  try {
+    // 只用读的方式推导公钥：ensureKeys() 会写 .pub.der，检查动作不该有副作用
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+    if (!manifest.key) return { ok: false, reason: 'extension/manifest.json 缺少 key' }
+    const spkiDer = createPublicKey(createPrivateKey(readFileSync(KEY_PATH, 'utf8'))).export({ type: 'spki', format: 'der' })
+    if (manifest.key !== spkiDer.toString('base64')) {
+      return { ok: false, reason: 'tools/keys/extension-key.pem 与已提交的 extension/manifest.json key 不匹配（这把私钥是别处生成/后来生成的，用它构建会得到另一个扩展 ID）' }
+    }
+    return { ok: true, reason: '' }
+  } catch (e) {
+    return { ok: false, reason: '读取签名密钥失败：' + String((e && e.message) || e) }
+  }
+}
+
 function walk(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, entry.name)
@@ -448,6 +492,7 @@ export function collectDistFiles() {
  *  用户加载源码目录时样式全丢。所以 manifest.key 直接写在源码清单里，
  *  构建只做校验不做改写）。返回 { id, manifest, files }。 */
 export function build({ write = true } = {}) {
+  const hadSigningKey = hasSigningKey()
   const keys = ensureKeys()
   const manifestPath = join(EXT_SRC, 'manifest.json')
   if (!existsSync(manifestPath)) throw new Error('缺少 extension/manifest.json')
@@ -457,6 +502,17 @@ export function build({ write = true } = {}) {
     throw new Error('extension/manifest.json 缺少 key —— 扩展 ID 会不稳定。运行 node tools/ext-id.mjs 并把密钥写回清单。')
   }
   if (manifest.key !== keys.keyB64) {
+    // 两种成因要分开说：私钥根本不在这台机器上（clone / 换机的常态，
+    // 因为 *.pem 是 .gitignore 的），还是密钥文件在但清单 key 被改过。
+    if (!hadSigningKey) {
+      throw new Error(
+        '本机没有签名私钥 tools/keys/extension-key.pem（私钥不入库），' +
+        'ensureKeys() 刚生成了一把新密钥，因此与 extension/manifest.json 里已提交的 key 不匹配。\n' +
+        '  想构建 dist/zip/crx3：把原来的 extension-key.pem 放回 tools/keys/（换机器时记得带上）。\n' +
+        '  确实要换新密钥：node tools/build-extension.mjs --id 会打印新密钥，把 manifest.key 换成它\n' +
+        '  （扩展 ID 会变，已装好的扩展与配对令牌都要重来）。'
+      )
+    }
     throw new Error(
       'extension/manifest.json 的 key 与 tools/keys/extension-key.pem 不匹配。\n' +
       '  若有意更换密钥：删掉 tools/keys/ 下的密钥文件重新生成（扩展 ID 会变，需重新配对/安装）。\n' +

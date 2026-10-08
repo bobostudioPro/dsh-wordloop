@@ -8,6 +8,11 @@ tools/.visual-profile/
 tools/.visual-src-profile/
 tools/.e2e-profile/
 tools/.dbg-css-profile/
+# 面板预览 / 浏览器 E2E 的 Chrome profile 是**每次运行新建**的（带 pid+时间戳），
+# 固定名规则盖不住 ⇒ 每次 npm test 都留下一个带锁 Cookies 的目录，git add -A 会直接失败。
+# 与下面的 .data* 同理：用通配一次覆盖。
+tools/.preview-profile-*/
+tools/.e2e-profile-*/
 dsh-plugin/test/.data/
 # 测试宿主每次运行都会新建数据目录（.data-ext / .data-badjson / .data-dbg / .data-nollm …），
 # 里面是带令牌的 config.json 与日志 —— 用通配一次覆盖，别再逐个补（漏过一次）
