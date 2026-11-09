@@ -312,8 +312,9 @@ if (!pub.ok) {
       '     node tools/publish-plugin.mjs --stage\n' +
       '     ⚠ 需要 npm 带 stage 子命令：实测 npm 10.9.7 / 11.12.1、pnpm 9.5 都没有，\n' +
       '       先 `npm stage list` 确认；脚本也会在跑之前帮你探一次。\n\n' +
-      '顺带：配好 Trusted Publishing（OIDC）后 GitHub Actions 可以完全不用令牌，但本仓库的\n' +
-      'Actions 目前被平台禁用（见 .github/workflows/release.yml 顶部注释），恢复前只能走 A/B。')
+      '顺带：配好 Trusted Publishing（OIDC）后 GitHub Actions 可以完全不用令牌，但旧仓库所属账号的\n' +
+      'Actions 曾被平台禁用（见 .github/workflows/release.yml 顶部注释）；仓库迁到\n' +
+      'github.com/bobostudioPro/dsh-wordloop 后，先确认 Actions 状态再决定走 CI 还是本地发布。')
   }
   fail('发布失败（见上面的输出）')
 }

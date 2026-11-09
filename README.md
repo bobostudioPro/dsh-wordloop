@@ -344,7 +344,7 @@ npm run site:deploy                 # 发布（Cloudflare Pages）
 ```
 
 **发布：Cloudflare Pages**，生产地址 https://dsh-wordloop.pages.dev/ 。
-选它而不是 GitHub Pages 的原因很实在：本账号的 GitHub Actions 被平台禁用，而 GitHub Pages
+选它而不是 GitHub Pages 的原因很实在：旧仓库（`bobostudio`）的 GitHub Actions 被平台禁用，而 GitHub Pages
 的构建**同样跑在 Actions 基础设施上**（实测工作流零运行记录、Pages 构建列表为空），
 所以只要 Actions 不恢复，`main:/docs` 那条路就发布不了。Cloudflare Pages 直传静态文件，
 不依赖 Actions。配置见仓库根目录的 `wrangler.toml`（`pages_build_output_dir = "docs"`，零构建步骤）。

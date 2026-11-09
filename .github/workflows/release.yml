@@ -1,9 +1,11 @@
 name: Release
 
 # ⚠ 前置条件：该仓库所属账号的 GitHub Actions 必须处于启用状态。
-#   实测（2026-10）：bobostudio 账号的 Actions 被平台禁用 —— 工作流已注册为 active，
+#   实测（2026-10）：旧仓库所属的 bobostudio 账号 Actions 被平台禁用 —— 工作流已注册为 active，
 #   但零运行记录，手动 dispatch 返回 "Actions has been disabled for this user"。
-#   在 Actions 恢复前，发版请用本地脚本（同样的闸门，见 tools/publish-plugin.mjs）：
+#   仓库地址已迁到 github.com/bobostudioPro/dsh-wordloop；迁移后先用 `gh workflow list`
+#   确认新账号的 Actions 状态，再决定走 CI 还是继续用本地脚本。
+#   在 Actions 可用前，发版请用本地脚本（同样的闸门，见 tools/publish-plugin.mjs）：
 #       node tools/publish-plugin.mjs --stage     # staged 发布
 #       npm stage approve <stage-id>              # 维护者 2FA 批准
 #   恢复之后这个工作流即可直接用；gh workflow run release.yml 可手动演练。

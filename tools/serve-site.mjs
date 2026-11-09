@@ -2,7 +2,7 @@
 //
 //   node tools/serve-site.mjs [port]     # 默认 8899
 //
-// 用途：GitHub Pages 暂时不可用（该账号 Actions 被平台禁用）时，先在本地把页面看起来。
+// 用途：GitHub Pages 暂时不可用（旧仓库所属账号的 Actions 被平台禁用）时，先在本地把页面看起来。
 // 同时也是我自己验收的手段 —— 用 HTTP 而不是 file:// 打开，才能暴露引用 404 与 MIME 问题，
 // 与 Pages 的服务方式一致。
 //

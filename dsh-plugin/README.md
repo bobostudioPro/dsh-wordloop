@@ -119,5 +119,6 @@ dsh plugin --profile desktop add dsh-wordloop
 
 ## 相关链接
 
-- 问题反馈 / 需求：见仓库 Issues
+- 源码仓库：<https://github.com/bobostudioPro/dsh-wordloop>
+- 问题反馈 / 需求：<https://github.com/bobostudioPro/dsh-wordloop/issues>
 - DSH 插件生态：给仓库打 `dsh-plugin` GitHub topic 即可被发现

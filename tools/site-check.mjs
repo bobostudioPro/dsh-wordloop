@@ -140,7 +140,7 @@ check('按钮都有可访问文本', [...html.matchAll(/<button\b[^>]*>([\s\S]*?
 section('内容真实性')
 check('没有 TODO / FIXME / 占位文案', !/TODO|FIXME|Lorem ipsum|xxx/i.test(html))
 check('没有伪造的 Chrome 商店链接', !/chromewebstore\.google\.com/.test(html))
-check('仓库与 npm 链接正确', html.includes('github.com/bobostudio/dsh-wordloop') && html.includes('npmjs.com/package/dsh-wordloop'))
+check('仓库与 npm 链接正确', html.includes('github.com/bobostudioPro/dsh-wordloop') && html.includes('npmjs.com/package/dsh-wordloop'))
 check('安装命令与实际包名一致', html.includes('add dsh-wordloop'))
 check('没有把免费功能说成付费', !/免费试用|限时免费|仅需付费/.test(html))
 
