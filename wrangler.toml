@@ -1,6 +1,6 @@
 # Cloudflare Pages 配置
 #
-# 为什么用它：本账号的 GitHub Actions 被平台禁用，GitHub Pages 的构建同样跑在 Actions
+# 为什么用它：旧仓库所属账号的 GitHub Actions 被平台禁用，GitHub Pages 的构建同样跑在 Actions
 # 基础设施上（实测 0 次运行、构建列表为空），所以改用不依赖 Actions 的静态托管。
 #
 # 用法：
